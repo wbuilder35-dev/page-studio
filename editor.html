@@ -205,11 +205,6 @@ const say=s=>$('status').textContent=s
 let selected, historyList=[], index=-1, outline
 let beginTextEdit=()=>false
 let allowNextSiteClick=false, controlModifierHeld=false
-function syncControlModifier(event){
- if(!event)return
- if(event.key==='Control'||event.key==='Meta')controlModifierHeld=true
- if(event.key==='keyup-Control'||event.key==='keyup-Meta')controlModifierHeld=false
-}
 function hasControlOverride(event){
  return controlModifierHeld||!!(event&&(event.ctrlKey||event.metaKey||
    (typeof event.getModifierState==='function'&&
@@ -222,11 +217,6 @@ window.addEventListener('keyup',e=>{
  if(e.key==='Control'||e.key==='Meta')controlModifierHeld=false
 },true)
 window.addEventListener('blur',()=>{controlModifierHeld=false},true)
-function hasControlOverride(event){
- return controlModifierHeld||!!(event&&(event.ctrlKey||event.metaKey||
-   (typeof event.getModifierState==='function'&&
-    (event.getModifierState('Control')||event.getModifierState('Meta')))))
-}
 function clearSelection(){
  if(selected){
    if(outline?.value)selected.style.setProperty('outline',outline.value,outline.priority)
