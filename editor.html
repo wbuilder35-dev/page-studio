@@ -103,6 +103,7 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 <div id=panel hidden>
 <details open class=tool-group><summary>Content</summary>
 <label for=copy>Text content</label><textarea rows=3 id=copy placeholder="Select a text element to edit its words"></textarea>
+<button type=button id=editTextInline disabled>Edit directly on page</button>
 <label id=linkLabel for=link>Link destination</label><input id=link>
 </details>
 <details open class=tool-group><summary>Typography</summary><div class=tool-grid>
@@ -167,6 +168,7 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 const $=id=>document.getElementById(id), frame=document.querySelector('iframe')
 const say=s=>$('status').textContent=s
 let selected, historyList=[], index=-1, outline
+let beginTextEdit=()=>false
 function clearSelection(){
  if(selected){
    if(outline?.value)selected.style.setProperty('outline',outline.value,outline.priority)
@@ -267,6 +269,7 @@ function selectElement(el){
  $('copy').disabled=isImage
  $('copy').placeholder=el.children.length?'Edits text inside this element, including nested spans.':'Edit this text'
  $('copy').value=isImage?'Images do not contain editable text.':editableText(el)
+ $('editTextInline').disabled=isImage||!editableText(el)
  $('ink').value=colourHex(style.color)
  $('paint').value=colourHex(style.backgroundColor)
  $('font').value=numeric(style.fontSize,16)
@@ -555,6 +558,10 @@ function handleEditorShortcut(e){
 document.addEventListener('keydown',handleEditorShortcut,true)
 $('duplicate').onclick=()=>change(el=>el.after(el.cloneNode(true)))
 $('remove').onclick=deleteSelectedElement
+$('editTextInline').onclick=()=>{
+ if(!selected)return say('Select a text element first.')
+ if(!beginTextEdit(selected))say('This element does not contain editable text. Select a heading, paragraph or label.')
+}
 $('apply').onclick=()=>{
  const changed=id=>$(id).type==='checkbox'?String($(id).checked)!==$(id).dataset.old:$(id).value!==$(id).dataset.old
  const dirty=['copy','link','family','font','weight','align','lineHeight','letterSpacing','decoration','transform','ink','paint','opacity','blend','filter','shadow','gradient','elemWidth','elemHeight','padding','margin','radius','borderWidth','borderColor','borderStyle','photo','altText','decorative','imgFit','imgPosition'].some(changed)
@@ -1017,6 +1024,7 @@ function enableEditing(doc){
    },{once:true})
    return true
  }
+ beginTextEdit=startInlineEdit
  doc.addEventListener('dblclick',e=>{
    if(startInlineEdit(e.target)){
      e.preventDefault()
