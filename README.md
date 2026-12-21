@@ -15,8 +15,8 @@ For an existing clone, run `git fetch origin`, then `git switch main && git pull
 
 ## Make a sister site
 
-1. Paste your authorised public HTTPS address. Set the page limit (default 50, up to 500, or 1 for a single page). Import site follows visible same-host HTML links. Render JS uses system Chromium. Disable it for faster static imports. Stop ends discovery after the current request.
-2. Select a page in the sidebar. Edit elements and apply changes before switching pages. Switching resets undo. Save project downloads a JSON file containing the editable pages. Resume project opens it again. Save HTML only saves the active page.
+1. Paste the authorised public HTTPS URL for the page you want, then choose **Add page**. Page Studio imports only that URL; it does not crawl links or automatically download the rest of the site. Start with the home page, then paste each additional page URL (for example, the Contact page) and add it separately. Render JS uses system Chromium; turn it off for faster static imports when the page does not need JavaScript.
+2. Use the **Site / Pages** list to switch between imported pages. The list uses each page's title. **Remove selected page** removes it from the current project only; it does not change the source website. Edit elements and apply changes before switching pages. Switching resets undo. Save project downloads a JSON file containing all editable pages. Resume project opens it again. Save HTML only saves the active page.
 3. Choose Export ZIP while online. Extract the whole archive. Start at index.html and review REPORT.txt for skipped pages, online links and asset failures. For browser font restrictions, run `python3 -m http.server 8000 --bind 127.0.0.1` in the extracted folder and visit http://127.0.0.1:8000/.
 4. Check links, contact details and content rights before publishing. The original site is unchanged.
 
