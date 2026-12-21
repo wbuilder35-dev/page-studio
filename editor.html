@@ -204,16 +204,26 @@ const $=id=>document.getElementById(id), frame=document.querySelector('iframe')
 const say=s=>$('status').textContent=s
 let selected, historyList=[], index=-1, outline
 let beginTextEdit=()=>false
-let allowNextSiteClick=false, siteClickTimer=0, pointerOverPreview=false
-function armNextSiteClick(){
- allowNextSiteClick=true
- clearTimeout(siteClickTimer)
- siteClickTimer=setTimeout(()=>{allowNextSiteClick=false},900)
+let allowNextSiteClick=false, controlModifierHeld=false
+function syncControlModifier(event){
+ if(!event)return
+ if(event.key==='Control'||event.key==='Meta')controlModifierHeld=true
+ if(event.key==='keyup-Control'||event.key==='keyup-Meta')controlModifierHeld=false
 }
-frame.addEventListener('pointerenter',()=>{pointerOverPreview=true})
-frame.addEventListener('pointerleave',()=>{pointerOverPreview=false})
 function hasControlOverride(event){
- return !!(event&&(event.ctrlKey||event.metaKey||
+ return controlModifierHeld||!!(event&&(event.ctrlKey||event.metaKey||
+   (typeof event.getModifierState==='function'&&
+    (event.getModifierState('Control')||event.getModifierState('Meta')))))
+}
+window.addEventListener('keydown',e=>{
+ if(e.key==='Control'||e.key==='Meta')controlModifierHeld=true
+},true)
+window.addEventListener('keyup',e=>{
+ if(e.key==='Control'||e.key==='Meta')controlModifierHeld=false
+},true)
+window.addEventListener('blur',()=>{controlModifierHeld=false},true)
+function hasControlOverride(event){
+ return controlModifierHeld||!!(event&&(event.ctrlKey||event.metaKey||
    (typeof event.getModifierState==='function'&&
     (event.getModifierState('Control')||event.getModifierState('Meta')))))
 }
@@ -364,23 +374,21 @@ function controls(){
 function installEditModeLock(doc){
  const win=doc.defaultView
  if(!win)return
- // Arm a single page action from the key press itself. This works even when
- // keyboard focus is in the editor chrome rather than inside the preview.
+ // Also track modifiers when focus is inside the preview frame. The outer
+ // window tracks the same keys when focus is in the editor chrome.
  win.addEventListener('keydown',e=>{
-   if(editMode&&(e.key==='Control'||e.key==='Meta'))armNextSiteClick()
+   if(e.key==='Control'||e.key==='Meta')controlModifierHeld=true
  },true)
- // Some browser/platform combinations only expose Control reliably on the
- // pointer event, so arm again as the mouse/touch press begins.
- win.addEventListener('pointerdown',e=>{
-   if(editMode&&hasControlOverride(e))armNextSiteClick()
+ win.addEventListener('keyup',e=>{
+   if(e.key==='Control'||e.key==='Meta')controlModifierHeld=false
  },true)
+ win.addEventListener('blur',()=>{controlModifierHeld=false},true)
  // Window capture runs before website-level handlers and before document
  // handlers, so normal clicks cannot activate links, buttons or forms.
  win.addEventListener('click',e=>{
    if(!editMode)return
-   if(hasControlOverride(e)||allowNextSiteClick){
-     allowNextSiteClick=false
-     clearTimeout(siteClickTimer)
+   if(hasControlOverride(e)){
+     allowNextSiteClick=true
      setTimeout(()=>{allowNextSiteClick=false},0)
      return
    }
@@ -408,9 +416,6 @@ function installEditModeLock(doc){
    }
  },true)
 }
-window.addEventListener('keydown',e=>{
- if(editMode&&pointerOverPreview&&(e.key==='Control'||e.key==='Meta'))armNextSiteClick()
-},true)
 function render(){
  clearSelection()
  controls()
