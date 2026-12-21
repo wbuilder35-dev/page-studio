@@ -28,6 +28,15 @@ class Designer(unittest.TestCase):
    page=browser.new_page(viewport={'width':1440,'height':900})
    page.set_default_timeout(10000)
    page.goto('http://'+srv.host)
+   # The fixture is returned by the mocked /page endpoint; import it before
+   # querying its links and buttons inside the preview iframe.
+   page.fill('#url',fixture['url'])
+   page.click('#capture')
+   page.wait_for_function("""() => {
+    const doc=document.querySelector('iframe')?.contentDocument
+    return doc?.querySelector('#jump') && doc?.querySelector('#topButton') &&
+           doc?.querySelector('#acceptCookies')
+   }""")
    frame=page.frame_locator('iframe')
    frame.locator('#topButton').evaluate("(el)=>el.addEventListener('click',()=>el.dataset.activated='true')")
    frame.locator('#topButton').click()
