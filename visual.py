@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent
 TOKEN = secrets.token_urlsafe(32)
 
 LIBRARY = Path.home()/'.local'/'share'/'page-studio'/'designs'
+AUTOSAVE = Path.home()/'.local'/'share'/'page-studio'/'autosave.json'
 
 def designs(req):
     LIBRARY.mkdir(mode=0o700,parents=True,exist_ok=True)
@@ -66,7 +67,19 @@ class Studio(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
     def do_GET(self):
-        if self.headers.get('Host') != self.server.host or self.path != '/':
+        if self.headers.get('Host') != self.server.host:
+            return self.reply('Missing',status=404)
+        if self.path == '/autosave':
+            if self.headers.get('X-Studio') != TOKEN:
+                return self.reply('Forbidden',status=403)
+            if not AUTOSAVE.exists():
+                return self.reply(json.dumps({'exists':False}),'application/json')
+            try:
+                project=json.loads(AUTOSAVE.read_text(encoding='utf-8'))
+                return self.reply(json.dumps({'exists':True,'project':project}),'application/json')
+            except Exception as exc:
+                return self.reply(safe(exc)[:240],status=500)
+        if self.path != '/':
             return self.reply('Missing',status=404)
         page = (ROOT/'editor.html').read_text(encoding='utf-8')
         self.reply(page.replace('__SESSION__',TOKEN),'text/html')
@@ -83,6 +96,20 @@ class Studio(BaseHTTPRequestHandler):
             req = json.loads(self.rfile.read(length))
             if self.path == '/designs':
                 return self.reply(json.dumps(designs(req)),'application/json')
+            if self.path == '/autosave':
+                project=req.get('project')
+                if not isinstance(project,dict) or not isinstance(project.get('pages'),list) or not project['pages']:
+                    raise ValueError('Autosave needs a project with at least one page.')
+                data=json.dumps(project,ensure_ascii=False)
+                if len(data.encode('utf-8'))>30000000:
+                    raise ValueError('Autosave exceeds the 30 MB local limit.')
+                AUTOSAVE.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+                AUTOSAVE.parent.chmod(0o700)
+                temporary=AUTOSAVE.with_name('autosave-'+secrets.token_hex(8)+'.tmp')
+                temporary.write_text(data,encoding='utf-8')
+                temporary.chmod(0o600)
+                temporary.replace(AUTOSAVE)
+                return self.reply(json.dumps({'saved':True}),'application/json')
             if self.path == '/page':
                 return self.reply(json.dumps(page(req['url'],req['render'],req.get('origin'))),'application/json')
             if self.path == '/bundle':
