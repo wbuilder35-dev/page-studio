@@ -1,21 +1,25 @@
-# Page Studio • Kali Linux
-Run from a regular user terminal. Use your GitHub account with access to this private repo. For HTTPS cloning use GitHub CLI authentication or a personal access token at the password prompt.
+# Page Studio • Visual editor for Kali
+Start from a regular Kali terminal. The editor opens in your browser on a temporary loopback address. Keep the terminal open until you finish saving. No extension or cloud account is needed after cloning.
 
 ```bash
 sudo apt update
 sudo apt install -y git python3-venv chromium
-git clone https://github.com/wbuilder35-dev/page-studio.git
+git clone --branch visual-studio https://github.com/wbuilder35-dev/page-studio.git
 cd page-studio
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python studio.py
+.venv/bin/python visual.py
 ```
 
-Next time run `.venv/bin/python studio.py` from the project folder.
-Run `.venv/bin/python -m unittest -q` to exercise a simulated URL import and edit session.
+For an existing clone, run `git fetch origin`, then `git switch visual-studio` and `.venv/bin/python visual.py`. If the browser does not open, copy the printed local URL. The original text editor remains available through studio.py.
 
-1. Choose 1 for public HTTPS HTML or 2 for a JavaScript site. Mode 2 runs system Chromium headlessly in a fresh session. Use only trusted sites you own or have permission to import. Do not run as root.
-2. Enter the URL. Select an edit type, filter the numbered results and choose an element.
-3. Choose 8 to save a new HTML file in the current folder. Existing files are protected. Export before quitting. Export clears undo history. Option 3 reopens an export.
+## Make a sister page
 
-This creates one static page. Images, fonts and styles may still rely on the live site. Links can open the original site. Scripts and forms are removed. Review exports before sharing. Lazy content, interactions and dynamic styles may differ. No credentials, backend, server or publishing required. Set NO_COLOR=1 to disable colour.
+1. Paste your public HTTPS page URL and click Import page. Render JS uses headless system Chromium. Turn it off for plain HTML if Chromium is unavailable.
+2. Click an element, edit the inspector and apply. Select Parent to move or duplicate a whole section. Use HTML for nested text and CSS. Switch widths to check the layout.
+3. Set a new page title. Review navigation, contact details, branding and images. Uploaded PNG, JPEG and WebP images are embedded.
+4. Save HTML to resume with Open HTML. Export ZIP includes index.html and a short readme. Save before closing or refreshing. Ctrl+C stops the server.
+
+Only import your own trusted public pages. The browser renderer runs the site's scripts during capture. The editing frame blocks scripts and form submission. The output is a single static page. It still requests external styles, fonts and images and links may open the original website. Review all assets and destinations before publishing. Dynamic interactions, forms, authentication, backend services and multi-page crawling are outside this version.
+
+Run `.venv/bin/python -m unittest -q` to test the CLI and local API with mock site responses.
