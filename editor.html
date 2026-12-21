@@ -103,7 +103,7 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 <div id=panel hidden>
 <details open class=tool-group><summary>Content</summary>
 <label for=copy>Text content</label><textarea rows=3 id=copy placeholder="Select a text element to edit its words"></textarea>
-<button type=button id=editTextInline disabled>Edit directly on page</button>
+<button type=button id=editTextInline disabled>Edit text</button>
 <label id=linkLabel for=link>Link destination</label><input id=link>
 </details>
 <details open class=tool-group><summary>Typography</summary><div class=tool-grid>
@@ -559,8 +559,10 @@ document.addEventListener('keydown',handleEditorShortcut,true)
 $('duplicate').onclick=()=>change(el=>el.after(el.cloneNode(true)))
 $('remove').onclick=deleteSelectedElement
 $('editTextInline').onclick=()=>{
- if(!selected)return say('Select a text element first.')
- if(!beginTextEdit(selected))say('This element does not contain editable text. Select a heading, paragraph or label.')
+ if(!selected||$('copy').disabled)return say('Select a heading, paragraph or other text element first.')
+ $('copy').focus()
+ $('copy').select()
+ say('Edit the selected text in the Content box, then press Apply changes. Ctrl+Enter also applies it.')
 }
 $('apply').onclick=()=>{
  const changed=id=>$(id).type==='checkbox'?String($(id).checked)!==$(id).dataset.old:$(id).value!==$(id).dataset.old
