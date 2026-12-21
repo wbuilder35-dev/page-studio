@@ -28,5 +28,12 @@ class TestStudio(unittest.TestCase):
                 archive=post('/zip',{'source':edited})
                 with zipfile.ZipFile(io.BytesIO(archive)) as z:
                     self.assertEqual(z.read('index.html').decode(),edited)
+                project={'pages':[{'url':'https://example.org/','source':'<title>Test</title><h1>Test site</h1>'}],
+                         'skipped':[],'domain':'example.org','title':'Test site'}
+                handoff=post('/handoff',project)
+                with zipfile.ZipFile(io.BytesIO(handoff)) as z:
+                    self.assertIn('website/index.html',z.namelist())
+                    self.assertIn('page-studio-project.json',z.namelist())
+                    self.assertIn('AI-EDITOR-BRIEF.md',z.namelist())
             finally:
                 server.shutdown()
