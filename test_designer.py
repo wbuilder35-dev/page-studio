@@ -32,6 +32,7 @@ class Designer(unittest.TestCase):
        image:doc?.querySelector('img')?.src
       }
      }""")
+     print('\n[Page Studio test] FAILED STEP: '+label+'\n[Page Studio test] Browser state: '+str(state),flush=True)
      raise AssertionError('Timed out waiting for '+label+'. Current browser state: '+str(state)) from exc
    p.goto('http://'+srv.host)
    p.fill('#url','https://garden.example/')
