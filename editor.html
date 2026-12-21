@@ -418,10 +418,11 @@ function reviewAction(action){
    const paragraph=[...doc.querySelectorAll('main p,article p,section p,body p')].find(p=>p.textContent.trim())
    const source=(paragraph?.textContent||doc.querySelector('h1')?.textContent||'').replace(/\s+/g,' ').trim()
    if(!source)return say('Add a short introductory paragraph before creating a description.')
+   const summary=source.length>157?source.slice(0,154).replace(/\s+$/,'')+'…':source
    reviewMutation(d=>{
      let meta=d.querySelector('meta[name="description"]')
      if(!meta){meta=d.createElement('meta');meta.setAttribute('name','description');d.head.append(meta)}
-     meta.setAttribute('content',source.slice(0,157).replace(/[.,;:!?\s]+$/,'')+'…')
+     meta.setAttribute('content',summary)
    },'Search description created. Check that it accurately describes the page.')
    return
  }
@@ -765,7 +766,9 @@ function currentPages(){
  return project.length?project:[{url:'https://example.invalid/',source:historyList[index]}]
 }
 function projectTitle(){
- return $('siteName').value.trim()||frame.contentDocument?.title||'Untitled website'
+ const source=historyList[index]||''
+ const title=source?new DOMParser().parseFromString(source,'text/html').title.trim():''
+ return $('siteName').value.trim()||title||frame.contentDocument?.title||'Untitled website'
 }
 function projectDomain(){
  let value=$('siteDomain').value.trim().toLowerCase()
@@ -872,7 +875,7 @@ $('addImageFile').onchange=()=>{
  reader.onload=()=>{
    const node=frame.contentDocument.createElement('img')
    node.src=reader.result
-   node.alt=''
+   node.removeAttribute('alt')
    node.style.cssText='display:block;max-width:100%;height:auto;margin:18px 0;border-radius:8px;'
    insertNewElement(node,'Image added.')
  }
