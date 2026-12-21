@@ -348,6 +348,37 @@ function controls(){
  $('undo').disabled=index<=0
  $('redo').disabled=index>=historyList.length-1
 }
+function installEditModeLock(doc){
+ const win=doc.defaultView
+ if(!win)return
+ // Window capture runs before website-level handlers and before document
+ // handlers, so anchors, buttons and forms cannot trigger while editing.
+ win.addEventListener('click',e=>{
+   if(!editMode)return
+   const raw=e.target?.nodeType===1?e.target:e.target?.parentElement
+   e.preventDefault()
+   e.stopImmediatePropagation()
+   if(raw&&doc.body.contains(raw)){
+     const target=resolveSelectionTarget(raw)
+     if(target)selectElement(target)
+   }
+ },true)
+ for(const type of ['auxclick','submit','dragstart']){
+   win.addEventListener(type,e=>{
+     if(!editMode)return
+     e.preventDefault()
+     e.stopImmediatePropagation()
+   },true)
+ }
+ win.addEventListener('keydown',e=>{
+   if(!editMode||!['Enter',' '].includes(e.key))return
+   const target=e.target?.nodeType===1?e.target:null
+   if(target?.closest('a,button,[role="button"],input,select,textarea')){
+     e.preventDefault()
+     e.stopImmediatePropagation()
+   }
+ },true)
+}
 function render(){
  clearSelection()
  controls()
@@ -356,11 +387,10 @@ function render(){
 frame.onload=()=>{
  const doc=frame.contentDocument
  $('titleField').value=doc.title
+ installEditModeLock(doc)
  enableEditing(doc)
  doc.addEventListener('keydown',handleEditorShortcut,true)
  doc.addEventListener('mouseover',e=>{if(!selected)$('pick').textContent='Select / '+e.target.tagName.toLowerCase()})
- doc.addEventListener('click',e=>{if(moving){e.preventDefault();e.stopImmediatePropagation();return}if(!editMode)return;e.preventDefault();e.stopPropagation();const target=resolveSelectionTarget(e.target);if(target)selectElement(target);else say('No item of that type here. Choose Any or try another target mode.')},true)
- for(const ev of ['auxclick','dragstart','submit'])doc.addEventListener(ev,e=>e.preventDefault(),true)
  scanPage()
 }
 function scanPage(){
