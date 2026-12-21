@@ -78,11 +78,18 @@ class Designer(unittest.TestCase):
    p.mouse.down()
    p.mouse.move(c['x']+5,c['y']+6,steps=12)
    p.mouse.up()
-   self.assertIn('Design',cards.last.inner_text())
+   moved_translate=cards.first.evaluate('e=>getComputedStyle(e).translate')
+   self.assertNotEqual(moved_translate,'none','Drag mode did not reposition the selected card')
    p.click('#undo')
-   f.locator('article').first.get_by_text('Design').wait_for()
+   wait_for_state('undo to restore the card position',"""() => {
+    const card=document.querySelector('iframe')?.contentDocument?.querySelector('article')
+    return card && getComputedStyle(card).translate==='none'
+   }""")
    p.click('#redo')
-   f.locator('article').last.get_by_text('Design').wait_for()
+   wait_for_state('redo to restore the moved card position',"""value => {
+    const card=document.querySelector('iframe')?.contentDocument?.querySelector('article')
+    return card && getComputedStyle(card).translate===value
+   }""",moved_translate)
    p.click('#mode')
    h.click()
    if os.getenv('SCREENSHOT'):
