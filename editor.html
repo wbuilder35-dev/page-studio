@@ -152,7 +152,16 @@ function resolveSelectionTarget(start){
  const mode=$('selectMode').value
  if(mode==='any')return start
  if(mode==='text')return start.closest('h1,h2,h3,h4,h5,h6,p,span,strong,b,em,i,small,button,a,label,li,blockquote,figcaption')||(directText(start).trim()?start:null)
- if(mode==='image')return start.closest('img')||(matchesSelectionMode(start)?start:null)
+ if(mode==='image'){
+   const image=start.closest('img')
+   if(image)return image
+   let node=start
+   while(node&&node!==frame.contentDocument.body){
+     if(frame.contentWindow.getComputedStyle(node).backgroundImage!=='none')return node
+     node=node.parentElement
+   }
+   return null
+ }
  if(mode==='box')return start.closest('article,section,div,header,footer,nav,main,aside,figure,li,button,a')||start
  return start
 }
