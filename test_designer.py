@@ -5,6 +5,45 @@ from playwright.sync_api import sync_playwright
 import visual,os
 
 class Designer(unittest.TestCase):
+ @unittest.skipUnless(Path(os.getenv('CHROMIUM','/usr/bin/chromium')).is_file(),'Chromium required')
+ def test_edit_mode_locks_site_navigation_until_preview(self):
+  fixture={'url':'https://garden.example/','source':'''<!doctype html><html><head><title>Anchor test</title></head>
+  <body style="margin:0;font:16px system-ui">
+   <header style="height:90px;padding:20px;position:sticky;top:0;background:#ddd">
+    <a id="jump" href="#services">Services</a>
+    <button id="topButton" type="button">Top action</button>
+   </header>
+   <main style="height:1500px;padding-top:1100px">
+    <section id="services" style="height:400px;background:#eee"><h1>Services section</h1></section>
+   </main>
+  </body></html>'''}
+  with tempfile.TemporaryDirectory() as tmp, \
+       patch('visual.LIBRARY',Path(tmp)/'styles'), \
+       patch('visual.AUTOSAVE',Path(tmp)/'autosave.json'), \
+       patch('visual.page',return_value=fixture), \
+       visual.server() as srv, sync_playwright() as pw:
+   threading.Thread(target=srv.serve_forever,daemon=True).start()
+   browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
+   page=browser.new_page(viewport={'width':1440,'height':900})
+   page.set_default_timeout(10000)
+   page.goto('http://'+srv.host)
+   frame=page.frame_locator('iframe')
+   frame.locator('#jump').click()
+   page.wait_for_function("""() =>
+    document.querySelector('#pick')?.textContent.includes('#jump')
+   """)
+   scroll=frame.locator('body').evaluate('(el)=>el.ownerDocument.defaultView.scrollY')
+   self.assertEqual(scroll,0,'Edit mode must not follow in-page navigation')
+   self.assertTrue(page.locator('#panel').is_visible())
+   self.assertIn('#jump',page.locator('#pick').inner_text())
+   page.click('#editMode')
+   frame.locator('#jump').click()
+   page.wait_for_function("""() =>
+    document.querySelector('iframe')?.contentWindow?.scrollY>0
+   """)
+   browser.close()
+   srv.shutdown()
+
  def test_add_page_tab_workflow(self):
   fixture={'url':'https://garden.example/contact',
            'source':'<!doctype html><html><head><title>Contact</title></head><body><h1>Contact page</h1></body></html>'}
