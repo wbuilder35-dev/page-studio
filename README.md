@@ -59,7 +59,9 @@ Shortcuts are paused while you type into Inspector fields. Undo history is for t
 
 ## Save and export
 
-**Save editable project** downloads a JSON backup of all pages, edits, project name and domain. Use **Resume project** to reopen that file in Page Studio. Keep this backup as your editable working copy.
+**Save editable project** downloads a JSON backup of all pages, edits, project name and domain. Use **Resume project** to reopen that file in Page Studio. Keep this backup as your portable editable working copy.
+
+Page Studio also auto-saves changes to a private file on this computer under `~/.local/share/page-studio/autosave.json`. Use **Restore last auto-save** after restarting the app to recover your latest project. Auto-save stays on this machine and is not uploaded. Keep a downloaded project backup as well, especially before major changes or when moving to another computer.
 
 **Export website** creates a runnable static-site ZIP. It includes the imported pages, local copies of downloadable assets, internal page links, a report, and—when a domain is set—canonical URLs, sitemap.xml, robots.txt and deployment notes. Extract the ZIP. Open website/index.html, or run a local web server from that folder:
 
