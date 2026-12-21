@@ -1,4 +1,5 @@
 """Kali launcher for the local visual studio."""
+from bundle import page, bundle
 import io
 import json
 import secrets
@@ -27,10 +28,12 @@ def package(source):
     return out.getvalue()
 
 class Studio(BaseHTTPRequestHandler):
-    def reply(self, content, mime='text/plain', status=200):
+    def reply(self, content, mime='text/plain', status=200, extra=None):
         if isinstance(content, str):
             content = content.encode()
         self.send_response(status)
+        for k,v in (extra or {}).items():
+            self.send_header(k,str(v))
         self.send_header('Content-Type', mime+'; charset=utf-8')
         self.send_header('Content-Length', str(len(content)))
         self.send_header('Cache-Control', 'no-store')
@@ -56,6 +59,11 @@ class Studio(BaseHTTPRequestHandler):
             if not 0 < length <= 32000000:
                 raise ValueError('Maximum project size is 32 MB.')
             req = json.loads(self.rfile.read(length))
+            if self.path == '/page':
+                return self.reply(json.dumps(page(req['url'],req['render'],req.get('origin'))),'application/json')
+            if self.path == '/bundle':
+                data,count,failed=bundle(req['pages'],req.get('skipped',[]))
+                return self.reply(data,'application/zip',extra={'X-Assets':count,'X-Failed':failed})
             if self.path == '/capture':
                 return self.reply(capture(req['url'],req['render'] is True))
             if self.path == '/zip':
