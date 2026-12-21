@@ -216,7 +216,12 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{
  if(e.key==='Control'||e.key==='Meta')controlModifierHeld=false
 },true)
-window.addEventListener('blur',()=>{controlModifierHeld=false},true)
+// Do not clear Control on window blur: focus can move from the outer editor
+// into its same-origin preview iframe while the key is still held.
+window.__pageStudioControlState=()=>({
+ held:controlModifierHeld,
+ previewFocused:document.activeElement===frame
+})
 function clearSelection(){
  if(selected){
    if(outline?.value)selected.style.setProperty('outline',outline.value,outline.priority)
