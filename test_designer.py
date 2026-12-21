@@ -5,6 +5,51 @@ from playwright.sync_api import sync_playwright
 import visual,os
 
 class Designer(unittest.TestCase):
+ def test_add_page_tab_workflow(self):
+  fixture={'url':'https://garden.example/contact',
+           'source':'<!doctype html><html><head><title>Contact</title></head><body><h1>Contact page</h1></body></html>'}
+  with tempfile.TemporaryDirectory() as tmp, \
+       patch('visual.LIBRARY',Path(tmp)/'styles'), \
+       patch('visual.AUTOSAVE',Path(tmp)/'autosave.json'), \
+       patch('visual.page',return_value=fixture), \
+       visual.server() as srv, sync_playwright() as pw:
+   threading.Thread(target=srv.serve_forever,daemon=True).start()
+   browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
+   page=browser.new_page(viewport={'width':1440,'height':900})
+   page.set_default_timeout(10000)
+   page.goto('http://'+srv.host)
+   self.assertTrue(page.locator('#addPageTab').is_visible())
+   self.assertEqual(page.locator('#pageTabs [role="tab"]').count(),0)
+   page.click('#capture')
+   self.assertTrue(page.locator('#addPageDialog').is_visible())
+   page.click('#closeAddPage')
+   page.click('#addPageTab')
+   self.assertTrue(page.locator('#addPageDialog').is_visible())
+   page.fill('#blankPageName','About us')
+   page.click('#createBlankPage')
+   page.wait_for_function("""() =>
+    document.querySelector('#pages')?.options.length===1 &&
+    document.querySelector('iframe')?.contentDocument?.title==='About us'
+   """)
+   self.assertEqual(page.locator('#pageTabs [role="tab"]').count(),1)
+   page.click('#addPageTab')
+   page.fill('#addPageUrl','https://garden.example/contact')
+   page.click('#confirmImportPage')
+   page.wait_for_function("""() =>
+    document.querySelector('#pages')?.options.length===2 &&
+    document.querySelector('iframe')?.contentDocument?.title==='Contact'
+   """)
+   tabs=page.locator('#pageTabs [role="tab"]')
+   self.assertEqual(tabs.count(),2)
+   self.assertEqual(tabs.nth(0).inner_text(),'Home')
+   self.assertEqual(tabs.nth(1).inner_text(),'Contact')
+   tabs.nth(0).click()
+   page.wait_for_function("""() =>
+    document.querySelector('#pageTabs [role="tab"][aria-selected="true"]')?.dataset.pageIndex==='0'
+   """)
+   browser.close()
+   srv.shutdown()
+
  @unittest.skipUnless(Path(os.getenv('CHROMIUM','/usr/bin/chromium')).is_file(),'Chromium required')
  def test_editor(self):
   fixture={'url':'https://garden.example/','source':'<body style="background:#f7f4ed;color:#183f38"><h1 style="font-family:Georgia;font-weight:400">Sample</h1><button style="background:#226858;border-radius:22px">Visit</button></body>'}
