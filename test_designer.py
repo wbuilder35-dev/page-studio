@@ -16,6 +16,7 @@ class Designer(unittest.TestCase):
    p.set_default_navigation_timeout(20000)
    p.on('pageerror',lambda e:print('BROWSER PAGE ERROR:',e))
    def wait_for_state(label,expression,arg=None):
+    print('\n[Page Studio test] Waiting for: '+label,flush=True)
     try:
      p.wait_for_function(expression,arg=arg,timeout=15000)
     except Exception as exc:
@@ -49,7 +50,8 @@ class Designer(unittest.TestCase):
    p.click('#generate')
    wait_for_state('second page to appear','document.querySelector("#pages").options.length===2')
    wait_for_state('second page preview to load a new image','s=>document.querySelector("iframe").contentDocument.querySelector("img")?.src!==s',first)
-   h.dblclick()
+   h.click()
+   p.click('#editTextInline')
    wait_for_state('heading to enter direct text-edit mode',"""() => {
     const heading=document.querySelector('iframe')?.contentDocument?.querySelector('h1')
     return heading?.getAttribute('contenteditable')==='true'
