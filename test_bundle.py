@@ -1,9 +1,10 @@
 import io
+import json
 import re
 import unittest
 import zipfile
 from unittest.mock import patch
-from bundle import page,bundle
+from bundle import page,bundle,handoff,validate_domain
 
 SITE='https://example.org/'
 HOME='''<link rel="stylesheet" href="/css/main.css"><h1>Home</h1>
@@ -63,3 +64,35 @@ class BundleTest(unittest.TestCase):
             text=z.read('index.html').decode()
             self.assertIn('1x, assets/',text)
             self.assertIn('<img src="assets/',text)
+
+    def test_domain_ready_export(self):
+        data,n,fail=bundle([dict(url=SITE,source='<title>Home</title><h1>Home</h1>')],[],
+                           site_domain='www.example.com',site_title='Example Site')
+        self.assertEqual((n,fail),(0,0))
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            self.assertIn('sitemap.xml',z.namelist())
+            self.assertIn('robots.txt',z.namelist())
+            self.assertIn('DEPLOYMENT.txt',z.namelist())
+            page_html=z.read('index.html').decode()
+            self.assertIn('https://www.example.com/',page_html)
+            self.assertIn('https://www.example.com/sitemap.xml',z.read('robots.txt').decode())
+            self.assertIn('Example Site',z.read('site-config.json').decode())
+
+    def test_invalid_domain_rejected(self):
+        with self.assertRaises(ValueError):
+            validate_domain('example.com/contact')
+        with self.assertRaises(ValueError):
+            validate_domain('example.com:8080')
+
+    def test_ai_handoff_contains_source_and_runnable_site(self):
+        data,n,fail=handoff([dict(url=SITE,source='<title>Home</title><h1>Home</h1>')],[],
+                            site_domain='example.com',site_title='Example')
+        self.assertEqual((n,fail),(0,0))
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            self.assertIn('website/index.html',z.namelist())
+            self.assertIn('source-pages/home.html',z.namelist())
+            self.assertIn('page-studio-project.json',z.namelist())
+            self.assertIn('AI-EDITOR-BRIEF.md',z.namelist())
+            project=json.loads(z.read('page-studio-project.json'))
+            self.assertEqual(project['domain'],'example.com')
+            self.assertIn('Keep index.html',z.read('AI-EDITOR-BRIEF.md').decode())
