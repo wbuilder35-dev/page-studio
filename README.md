@@ -23,3 +23,11 @@ For an existing clone, run `git fetch origin`, then `git switch main && git pull
 The ZIP contains static pages with local links, images, CSS and fonts where downloadable. Limits include 32 MB per project request, 800 assets, 12 MB per asset and approximately 150 MB of assets. Protected pages, unlinked routes, subdomains, interaction-only content, video, scripts, forms, logins and backend services are outside this export. Complex CSS and responsive or delayed media may need manual adjustment. Import only trusted sites and project files.
 
 Run `.venv/bin/python -m unittest -q` for CLI, local API and archive tests with fixture responses.
+
+## Create a new design from a reference
+
+Paste an authorised public URL and choose **Create similar**. This samples the rendered page's colours, heading and body type, button styling and layout cues. The local generator combines those settings with your brand, introduction, headline and services. The artwork is an editable placeholder. Layout families can recur. Custom fonts must be installed locally or added to the exported page. Review placeholder content and contact links before publishing.
+
+**Design library** stores style settings under `~/.local/share/page-studio/designs`. Use **Save current style** for a page already open in the editor. Pick a card and choose **Generate new page** for another variation. Save project keeps the whole project, Save HTML saves the current page and Export ZIP includes all pages.
+
+Double-click plain text. Enter commits and Escape cancels. For fonts use Typeface and Apply changes. Toggle Drag mode and drop an element onto a sibling in the same container. Select Parent first to move a larger block. Turn Drag mode off to resume typing. Undo and redo work within the active page.

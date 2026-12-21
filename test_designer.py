@@ -1,0 +1,66 @@
+import tempfile,threading,unittest,zipfile
+from pathlib import Path
+from unittest.mock import patch
+from playwright.sync_api import sync_playwright
+import visual,os
+
+class Designer(unittest.TestCase):
+ @unittest.skipUnless(Path(os.getenv('CHROMIUM','/usr/bin/chromium')).is_file(),'Chromium required')
+ def test_editor(self):
+  fixture={'url':'https://garden.example/','source':'<body style="background:#f7f4ed;color:#183f38"><h1 style="font-family:Georgia;font-weight:400">Sample</h1><button style="background:#226858;border-radius:22px">Visit</button></body>'}
+  with tempfile.TemporaryDirectory() as tmp,patch('visual.LIBRARY',Path(tmp)/'styles'),patch('visual.page',return_value=fixture),visual.server() as srv,sync_playwright() as pw:
+   threading.Thread(target=srv.serve_forever,daemon=True).start()
+   b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
+   p=b.new_page(viewport={'width':1440,'height':900})
+   p.set_default_timeout(4000)
+   p.on('pageerror',lambda e:print('ERROR',e))
+   p.goto('http://'+srv.host)
+   p.fill('#url','https://garden.example/')
+   p.click('#similar')
+   p.fill('#brand','Greenfold')
+   p.fill('#headline','Gardens made for living.')
+   p.fill('#intro','We create private gardens and outdoor spaces across London.')
+   p.fill('#services','Design,Planting,Aftercare')
+   f=p.frame_locator('iframe')
+   p.click('#generate')
+   h=f.locator('h1')
+   h.wait_for()
+   self.assertIn('Georgia',h.evaluate('e=>getComputedStyle(e).fontFamily'))
+   first=f.locator('img').get_attribute('src')
+   p.click('#libraryBtn')
+   p.click('#generate')
+   p.wait_for_function('document.querySelector("#pages").options.length===2')
+   p.wait_for_function('s=>document.querySelector("iframe").contentDocument.querySelector("img")?.src!==s',arg=first)
+   h.dblclick()
+   p.keyboard.type('A garden of your own.')
+   p.keyboard.press('Enter')
+   self.assertEqual(h.inner_text(),'A garden of your own.')
+   p.select_option('#family','Verdana')
+   p.click('#apply')
+   self.assertIn('Verdana',h.evaluate('e=>getComputedStyle(e).fontFamily'))
+   p.click('#mode')
+   cards=f.locator('article')
+   cards.first.scroll_into_view_if_needed()
+   a,c=[cards.nth(i).bounding_box() for i in (0,2)]
+   p.mouse.move(a['x']+5,a['y']+6)
+   p.mouse.down()
+   p.mouse.move(c['x']+5,c['y']+6,steps=12)
+   p.mouse.up()
+   self.assertIn('Design',cards.last.inner_text())
+   p.click('#undo')
+   f.locator('article').first.get_by_text('Design').wait_for()
+   p.click('#redo')
+   f.locator('article').last.get_by_text('Design').wait_for()
+   p.click('#mode')
+   h.click()
+   if os.getenv('SCREENSHOT'):
+    p.screenshot(path=os.environ['SCREENSHOT'])
+   with p.expect_download() as dl:p.click('#zip')
+   with zipfile.ZipFile(dl.value.path()) as archive:
+    self.assertIn(b'A garden of your own.',archive.read('page-2.html'))
+    self.assertNotIn(b'contenteditable',archive.read('page-2.html'))
+   p.reload()
+   p.click('#libraryBtn')
+   p.locator('.card').wait_for()
+   b.close()
+   srv.shutdown()

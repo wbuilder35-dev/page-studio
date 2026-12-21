@@ -18,30 +18,55 @@ iframe{border-radius:5px}section{padding:0 14px}#render{width:auto}header label{
 dialog{width:80%;background:#152333;color:white;border:1px solid #425064;border-radius:10px}
 dialog::backdrop{background:#08101acc}
 @media(max-width:1080px){header,nav{height:auto;flex-wrap:wrap}main{height:76vh}strong{font-size:15px}}
+aside{width:300px;padding:16px}aside b{font:600 11px monospace;letter-spacing:1.5px;color:#84a6bc}
+aside label{margin:9px 0 4px;font-size:12px}aside button{margin-top:7px;padding:8px}
+aside input[type=color]{height:31px;padding:2px;cursor:pointer}
+hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
+#pick{margin:5px 0;font:13px monospace}#panel:not([hidden]){display:block}
+#apply{position:sticky;bottom:0;z-index:1}
+#swatches{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}#font{height:31px}
+#copy{height:69px}#remove{color:#ffb6b6}aside label[hidden]{display:none}
+#similar,#libraryBtn,#generate{background:#b5a3ff;color:#100f29;border:0;font-weight:650}
+#mode[aria-pressed=true]{background:#64ecd4;color:#0b2032}#family{width:100%}
+#library{width:min(860px,94vw);padding:24px}#library input{width:100%}
+#designs,.brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;margin:16px 0}
+.card{padding:12px;background:#202f40;border:1px solid #425469;border-radius:10px;overflow-wrap:anywhere}
+.card.active{border-color:#64ecd4}.card button{margin:6px 4px 0 0}#dismiss{float:right}
+#url{min-width:100px}header,nav{gap:7px;padding-inline:12px}
+@media(max-width:1200px){header,nav{flex-wrap:wrap;height:auto}main{height:76vh}}
 </style>
-<header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Import site</button><button hidden id=stop>Stop</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export ZIP ↓</button></header>
-<nav><button id=undo>Undo</button><button id=redo>Redo</button><button id=source>HTML</button><button id=save>Save HTML</button><span id=status role=status>Click any element to start editing the example.</span><select id=size aria-label="Preview width"><option value="100%">Desktop</option><option value="768px">Tablet</option><option value="390px">Mobile</option></select></nav>
+<header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Import site</button><button id=similar>Create similar</button><button hidden id=stop>Stop</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export ZIP ↓</button></header>
+<nav><button id=libraryBtn>Design library</button><button id=mode aria-pressed=false>Drag mode</button><button id=undo>Undo</button><button id=redo>Redo</button><button id=source>HTML</button><button id=save>Save HTML</button><span id=status role=status>Double-click text to edit. Drag mode reorders blocks.</span><select id=size aria-label="Preview width"><option value="100%">Desktop</option><option value="768px">Tablet</option><option value="390px">Mobile</option></select></nav>
 <main><section><iframe title="Page preview" sandbox="allow-same-origin"></iframe></section>
 <aside><b>SITE / PAGES</b>
-<label>Page limit · 1 for a single page<input type=number id=limit min=1 max=500 value=50></label>
 <select style="width:100%" id=pages aria-label="Active page"><option>Example</option></select>
-<button id=project>Save project</button>
-<label class=file>Resume project<input hidden type=file id=resume accept=".json"></label><hr>
-<label for=titleField>Page title</label><input id=titleField>
-<button id=rename>Set title</button> <button id=add>Add section</button>
 <hr><b>INSPECTOR</b><p id=pick>Select an element</p>
 <div id=panel hidden>
 <label for=copy>Text</label><textarea rows=4 id=copy></textarea>
-<label for=ink>Text colour</label><input type=color id=ink>
-<label for=paint>Background</label><input type=color id=paint>
-<label for=font>Font size (px)</label><input type=number min=1 max=500 id=font>
+<label for=family>Typeface</label><select id=family><option value="">Current font</option><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Trebuchet MS</option><option>Times New Roman</option><option>Courier New</option><option>system-ui</option><option>serif</option><option>monospace</option></select>
+<div id=swatches><div><label for=ink>Text colour</label><input type=color id=ink>
+</div><div><label for=paint>Background</label><input type=color id=paint>
+</div><div><label for=font>Size (px)</label><input type=number min=1 max=500 id=font></div></div>
 <label for=photo id=photoLabel>Image URL</label><input id=photo>
 <label id=linkLabel for=link>Link destination</label><input id=link>
 <label id=uploadLabel>Replace image<input type=file id=upload accept="image/png,image/jpeg,image/webp"></label>
 <button id=apply>Apply changes</button>
 <button id=parentBtn>Parent</button> <button id=up>↑ Move</button> <button id=down>↓ Move</button> <button id=duplicate>Duplicate</button> <button id=remove>Delete</button>
-</div><p>Import public HTTPS pages you own or have permission to copy. Use Parent to select a whole block before moving it.</p>
+</div><hr><label>Page limit · 1 for a single page<input type=number id=limit min=1 max=500 value=50></label>
+<button id=project>Save project</button>
+<label class=file>Resume project<input hidden type=file id=resume accept=".json"></label><hr>
+<label for=titleField>Page title</label><input id=titleField>
+<button id=rename>Set title</button> <button id=add>Add section</button>
+<p>Import public HTTPS pages you own or have permission to copy. Use Parent to select a whole block before moving it.</p>
 <small>Save project to resume all pages. ZIP includes all imported pages and downloads assets. Switching pages resets undo. Check links before publishing.</small></aside></main>
+<dialog id=library><button id=dismiss>Close</button><h2>Design library</h2>
+<p>Choose a starting style or save the current page’s colours, type and layout. Designs stay on this computer.</p>
+<button id=saveStyle>+ Save current style</button> <span id=libNote role=status></span>
+<div id=designs></div><hr>
+<div class=brief><label>Brand<input id=brand placeholder="Your business"></label><label>Headline<input id=headline placeholder="Your main message"></label><label>Contact email<input type=email id=email placeholder="hello@example.com"></label></div>
+<label>Short introduction<input id=intro placeholder="What you do and where you work"></label>
+<label>Services, separated by commas<input id=services placeholder="Design, Installation, Maintenance"></label><br>
+<button id=generate>Generate new page</button> <small>Creates a separate editable page in this project.</small></dialog>
 <dialog id=modal><h2>HTML source</h2><p>Scripts, forms and embeds are disabled. Only open your own trusted HTML.</p><textarea id=code></textarea><button id=cancel>Cancel</button> <button id=commit>Apply HTML</button></dialog>
 <script>
 const $=id=>document.getElementById(id), frame=document.querySelector('iframe')
@@ -59,6 +84,8 @@ function clearSelection(){
 function selectElement(el){
  clearSelection()
  if(!el||el===frame.contentDocument.documentElement)return
+ document.querySelector('aside').scrollTop=0
+ $('family').value=''
  selected=el
  outline=el.getAttribute('style')
  el.style.setProperty('outline','2px solid #7953ff','important')
@@ -70,6 +97,8 @@ function selectElement(el){
  $('uploadLabel').hidden=el.tagName!=='IMG'
  $('upload').value=''
  const style=frame.contentWindow.getComputedStyle(el)
+ const face=style.fontFamily.split(',')[0].replace(/["']/g,'').trim()
+ $('family').value=[...$('family').options].some(o=>o.value===face)?face:''
  const hex=s=>'#'+(s.match(/\d+/g)||["0","0","0"]).slice(0,3).map(x=>Number(x).toString(16).padStart(2,'0')).join('')
  $('copy').disabled=!!el.children.length||el.tagName==='IMG'
  $('copy').value=$('copy').disabled?'Select a text element':el.textContent
@@ -100,6 +129,7 @@ function render(){
 frame.onload=()=>{
  const doc=frame.contentDocument
  $('titleField').value=doc.title
+ enableEditing(doc)
  doc.addEventListener('mouseover',e=>{if(!selected)$('pick').textContent='Select / '+e.target.tagName.toLowerCase()})
  doc.addEventListener('click',e=>{e.preventDefault();selectElement(e.target)},true)
  for(const ev of ['auxclick','dragstart','submit'])doc.addEventListener(ev,e=>e.preventDefault(),true)
@@ -113,7 +143,7 @@ function change(fn){
  clearSelection()
  fn(el)
  record(frame.contentDocument.documentElement.outerHTML)
- if(el.isConnected)selectElement(el)
+ if(el?.isConnected)selectElement(el)
  say('Updated locally. Export to keep your changes.')
 }
 $('duplicate').onclick=()=>change(el=>el.after(el.cloneNode(true)))
@@ -125,10 +155,11 @@ $('apply').onclick=()=>{
  change(el=>{
    if(changed('link'))el.closest('a').setAttribute('href',$('link').value)
    if(changed('copy')&&!$('copy').disabled)el.textContent=$('copy').value
+   if($('family').value)el.style.setProperty('font-family',$('family').value,'important')
    if(changed('ink'))el.style.setProperty('color',$('ink').value,'important')
    if(changed('paint'))el.style.setProperty('background-color',$('paint').value,'important')
    if(changed('font'))el.style.setProperty('font-size',$('font').value+'px','important')
-   if(changed('photo'))el.src=$('photo').value
+   if(changed('photo'))replaceImage(el,$('photo').value)
  })
 }
 $('save').onclick=()=>{
@@ -167,7 +198,7 @@ function resetProject(list){
 $('pages').onchange=e=>{stash();showPage(Number(e.target.value))}
 $('stop').onclick=()=>{stop=true;say('Stopping after this page…')}
 function busy(value){
- for(const id of ['capture','zip','pages','open','source','save','undo','redo','rename','add','project','resume'])$(id).disabled=value
+ for(const id of ['similar','libraryBtn','capture','zip','pages','open','source','save','undo','redo','rename','add','project','resume'])$(id).disabled=value
  $('panel').inert=value
  frame.style.pointerEvents=value?'none':''
  if(!value)controls()
@@ -256,16 +287,21 @@ $('add').onclick=()=>change(()=>{
  doc.body.insertAdjacentHTML('beforeend','<section style="padding:6vw;background:#f0f5fa;color:#132237"><h2>New section</h2><p>Click to edit this text.</p><a href="#contact">Get in touch</a></section>')
  doc.body.lastElementChild.scrollIntoView()
 })
+function replaceImage(el,url){
+ el.removeAttribute('srcset')
+ el.closest('picture')?.querySelectorAll('source').forEach(node=>node.remove())
+ el.src=url
+}
 $('upload').onchange=()=>{
  const file=$('upload').files[0],target=selected
  if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5000000)return say('Choose PNG, JPEG or WebP up to 5 MB.')
  const reader=new FileReader()
- reader.onload=()=>{if(selected===target)change(el=>el.src=reader.result)}
+ reader.onload=()=>{if(selected===target)change(el=>replaceImage(el,reader.result))}
  reader.readAsDataURL(file)
 }
 function clean(raw){
  const doc=new DOMParser().parseFromString(raw,'text/html')
- doc.querySelectorAll('script,base,meta,iframe,object,embed,template,input,textarea,select,source,link:not([rel="stylesheet"])').forEach(e=>e.remove())
+ doc.querySelectorAll('script,base,meta,iframe,object,embed,template,input,textarea,select,link:not([rel="stylesheet"])').forEach(e=>e.remove())
  doc.querySelectorAll('form').forEach(e=>e.replaceWith(...e.childNodes))
  for(const e of doc.querySelectorAll('*')){
    for(const attr of [...e.attributes]){
@@ -288,10 +324,205 @@ $('open').onchange=async()=>{
 $('source').onclick=()=>{$('code').value=historyList[index];$('modal').showModal()}
 $('cancel').onclick=()=>$('modal').close()
 $('commit').onclick=()=>{loadSource($('code').value);$('modal').close()}
+let moving=false, chosen=null, designs=[], lastLayout=-1
+$('mode').onclick=()=>{
+ moving=!moving
+ $('mode').setAttribute('aria-pressed',String(moving))
+ say(moving?'Drag an item onto a sibling to reorder. Select Parent first for a whole block.':'Double-click text to edit. Enter saves, Escape cancels.')
+}
+function enableEditing(doc){
+ let drag=null, suppress=false
+ doc.addEventListener('dblclick',e=>{
+   const node=e.target
+   if(moving||node.children.length||!node.textContent.trim()||node.isContentEditable)return
+   selectElement(node)
+   const original=node.textContent
+   node.contentEditable='plaintext-only'
+   node.focus()
+   doc.getSelection().selectAllChildren(node)
+   const keys=ev=>{
+     if(ev.key==='Escape')node.textContent=original
+     if(['Escape','Enter'].includes(ev.key)&&!ev.shiftKey){ev.preventDefault();node.blur()}
+   }
+   node.addEventListener('keydown',keys)
+   node.addEventListener('blur',()=>{
+     node.removeEventListener('keydown',keys)
+     node.removeAttribute('contenteditable')
+     if(node.textContent!==original)change(()=>{})
+   },{once:true})
+ },true)
+ doc.addEventListener('click',e=>{
+   if(suppress||e.target.isContentEditable){e.stopImmediatePropagation();suppress=false}
+ },true)
+ doc.addEventListener('pointerdown',e=>{
+   suppress=false
+   if(!moving||e.button!==0)return
+   let el=selected?.contains(e.target)&&selected!==doc.body?selected:e.target
+   if(el===e.target&&el!==selected&&el.closest('article,li'))el=el.closest('article,li')
+   if(!doc.body.contains(el)||el===doc.body)return
+   e.preventDefault()
+   selectElement(el)
+   el.setPointerCapture(e.pointerId)
+   drag={el,x:e.clientX,y:e.clientY}
+ },true)
+ function unmark(){
+   if(drag?.mark)drag.mark.remove()
+   if(drag)drag.target=null
+ }
+ doc.addEventListener('pointermove',e=>{
+   if(!drag||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return
+   unmark()
+   const el=drag.el
+   let target=doc.elementFromPoint(e.clientX,e.clientY)
+   while(target&&target.parentElement!==el.parentElement)target=target.parentElement
+   if(!target||target===el)return
+   drag.target=target
+   const rect=target.getBoundingClientRect()
+   const mark=drag.mark=doc.createElement('div')
+   mark.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;border:3px dashed #05b9a7;box-sizing:border-box'
+   for(const k of ['left','top','width','height'])mark.style[k]=rect[k]+'px'
+   doc.body.append(mark)
+ },true)
+ doc.addEventListener('pointercancel',()=>{unmark();drag=null})
+ doc.addEventListener('pointerup',()=>{
+   if(!drag)return
+   const {el,target}=drag
+   unmark()
+   drag=null
+   suppress=true
+   if(target){
+     change(()=>el.compareDocumentPosition(target)&4?target.after(el):target.before(el))
+     say('Moved. Undo restores the previous order.')
+   }else say('Select Parent for larger blocks. Drop onto another item in the same container.')
+ },true)
+}
+function sample(doc,name){
+ const style=el=>doc.defaultView.getComputedStyle(el)
+ const body=style(doc.body), title=style(doc.querySelector('h1,h2')||doc.body)
+ const button=style(doc.querySelector('button,a')||doc.body)
+ const opaque=(v,fallback)=>v.startsWith('rgb(')?v:fallback
+ return {name,bg:opaque(body.backgroundColor,'rgb(248, 249, 251)'),ink:title.color,
+   accent:opaque(button.backgroundColor,button.color),radius:parseFloat(button.borderRadius)||0,
+   font:title.fontFamily,body:body.fontFamily,center:title.textAlign==='center',
+   bold:parseInt(title.fontWeight)>=600,split:!!doc.querySelector('main img,header img,section img')}
+}
+async function updateLibrary(payload={}){
+ designs=await (await request('/designs',payload)).json()
+ chosen=designs[0]||null
+ cards()
+}
+function cards(){
+ $('designs').replaceChildren()
+ for(const entry of designs){
+   const d=entry.design, box=document.createElement('div')
+   box.className='card'+(entry===chosen?' active':'')
+   const tile=document.createElement('div')
+   tile.style.backgroundColor=d.bg
+   tile.style.color=d.ink
+   tile.style.fontFamily=d.font
+   tile.style.padding='16px'
+   tile.style.fontSize='20px'
+   tile.style.borderBottom='6px solid'
+   tile.style.borderBottomColor=d.accent
+   tile.textContent=d.name
+   const use=document.createElement('button'), remove=document.createElement('button')
+   use.textContent=entry===chosen?'Selected':'Use style'
+   use.onclick=tile.onclick=()=>{chosen=entry;cards()}
+   remove.textContent='Remove'
+   remove.onclick=async()=>{
+     if(confirm('Remove this saved style?'))await updateLibrary({action:'remove',key:entry.key})
+   }
+   box.append(tile,use,remove)
+   $('designs').append(box)
+ }
+ $('generate').disabled=!chosen
+ $('libNote').textContent=designs.length+' saved styles'
+}
+$('dismiss').onclick=()=>$('library').close()
+$('libraryBtn').onclick=async()=>{
+ try{await updateLibrary();$('library').showModal()}catch(e){say(e.message)}
+}
+$('saveStyle').onclick=async()=>{
+ const name=prompt('Name this design',frame.contentDocument.title||'My design')
+ if(name)await updateLibrary({action:'save',design:sample(frame.contentDocument,name.slice(0,80))})
+}
+$('similar').onclick=async()=>{
+ const url=$('url').value.trim()
+ if(!url)return say('Paste your website URL first.')
+ busy(true)
+ say('Reading page styles…')
+ const probe=document.createElement('iframe')
+ probe.setAttribute('sandbox','allow-same-origin')
+ probe.style.cssText='position:fixed;left:-4000px;width:1280px;height:850px'
+ try{
+   const page=await (await request('/page',{url,render:$('render').checked})).json()
+   await new Promise((resolve,reject)=>{
+     const timer=setTimeout(()=>reject(Error('Style preview timed out.')),20000)
+     probe.onload=()=>{clearTimeout(timer);resolve()}
+     probe.srcdoc='<!doctype html>'+page.source
+     document.body.append(probe)
+   })
+   const design=sample(probe.contentDocument,new URL(page.url).hostname)
+   await updateLibrary({action:'save',design})
+   $('library').showModal()
+   say('Reference style saved. Add your own text and generate a page.')
+ }catch(e){say(e.message)}finally{probe.remove();busy(false)}
+}
+const escapeText=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+function compose(d){
+ const field=(id,fallback)=>escapeText($(id).value.trim()||fallback)
+ const brand=field('brand','Studio North'), headline=field('headline','Your next project starts here.')
+ const services=($('services').value||'Planning,Design,Delivery').split(',').map(v=>v.trim()).filter(Boolean).slice(0,9)
+ const rand=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n
+ let layout=rand(4)
+ if(layout===lastLayout)layout=(layout+1)%4
+ lastLayout=layout
+ const split=d.split?layout!==2:layout===1||layout===3
+ const font=v=>String(v).replace(/[^a-zA-Z0-9 ,'"_-]/g,'')||'system-ui'
+ const color=(v,f)=>/^rgb\([0-9, .]+\)$/.test(v)?v:f
+ const bg=color(d.bg,'#f6f7f8'), ink=color(d.ink,'#172337'), accent=color(d.accent,ink)
+ const radius=Math.min(60,Math.max(0,Number(d.radius)||0))
+
+ const shape=rand(90)+10
+ const art=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 390"><rect width="500" height="390" fill="${accent}"/><circle cx="${rand(310)+90}" cy="150" r="${shape+65}" fill="${bg}" opacity=".78"/><path d="M0 340 Q${rand(400)} 20 500 270V390H0Z" fill="${ink}" opacity=".65"/><path d="M0 380 Q350 ${shape} 500 320V390H0Z" fill="${bg}" opacity=".6"/></svg>`
+ return clean(`<html><head><title>${brand}</title><style>
+ *{box-sizing:border-box}body{background:${bg};color:${ink};margin:0;font:17px/1.55 ${font(d.body)}}
+ body>header,main,footer{max-width:1360px;margin:auto;padding:24px 6vw}
+ header,footer{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+ a{color:inherit}nav{display:flex;gap:20px}header strong{font-size:22px}
+ .hero{display:grid;grid-template-columns:${split?'1fr 1fr':'1fr'};gap:4vw;align-items:center;padding:5vw 0;text-align:${d.center||layout===2?'center':'left'}}
+ h1,h2{font-family:${font(d.font)};font-weight:${d.bold?700:400};line-height:1.05;overflow-wrap:anywhere}
+ h1{font-size:clamp(38px,${split?5:7}vw,100px);margin:0 0 24px;letter-spacing:-.035em}
+ img{width:100%;border-radius:${radius}px;max-height:${split?550:300}px;object-fit:cover}
+ .cta{display:inline-block;border:2px solid ${accent};padding:12px 22px;border-radius:${radius}px;text-decoration:none;margin-top:12px}
+ #services{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:18px;margin:36px 0}
+ article{border-${layout===0?'top':'left'}:3px solid ${accent};padding:22px;background:color-mix(in srgb,${ink} 5%,transparent);border-radius:${Math.min(radius,20)}px}
+ ${layout===3?'#services{display:flex;flex-direction:column}article{display:flex;align-items:center;gap:18px;flex-wrap:wrap}article h2{margin:0}article p{margin:0}':''}
+ ${layout===2?'header{border-bottom:1px solid currentColor} .hero{max-width:940px;margin:auto}':''}
+ @media(max-width:720px){.hero{grid-template-columns:1fr}nav{flex-wrap:wrap}}
+ </style></head><body><header><strong>${brand}</strong><nav><a href="#services">Services</a><a href="#contact">Contact</a></nav></header>
+ <main><section class="hero"><div><h1>${headline}</h1><p>${field('intro','Tell us what you have in mind and we’ll help you plan the next step.')}</p><a class="cta" href="#contact">Get in touch</a></div>
+ <img alt="Abstract landscape" src="data:image/svg+xml,${encodeURIComponent(art)}"></section>
+ <section id="services">${services.map((v,i)=>`<article><small>0${i+1}</small><h2>${escapeText(v)}</h2><p>Describe what you offer and how it helps your customers.</p></article>`).join('')}</section></main>
+ <footer id="contact"><strong>${brand}</strong><a href="mailto:${field('email','hello@example.com')}">${field('email','hello@example.com')}</a></footer></body></html>`)
+}
+$('generate').onclick=()=>{
+ if(!$('email').reportValidity())return
+ stash()
+ const name=($('brand').value.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,30)||'design')+'-'+(project.length+1)+'-'+crypto.randomUUID().slice(0,4)
+ const item={url:'https://example.invalid/'+name,source:compose(chosen.design)}
+ if(!project.length&&index>0)project.push({url:'https://example.invalid/original',source:historyList[index]})
+ project.push(item)
+ $('pages').replaceChildren(...project.map((p,i)=>new Option((i+1)+' · '+p.url.replace(/^https:\/\/[^/]+/,''),i)))
+ showPage(project.length-1)
+ $('library').close()
+ say('New page added. Double-click text or select the artwork to replace it. Save HTML exports this page.')
+}
+
 record(`<html><body style="margin:0;background:#f5f1e8;color:#153c35;font:16px system-ui;padding:6vw">
 <b>FIELD / STUDIO</b><hr style="margin:32px 0 12vh">
 <p>Independent landscape design • London</p>
 <h1 style="font:normal 10vw/.95 Georgia;margin:30px 0">Room to grow.</h1>
-<p>Quiet gardens for busy lives.</p><button style="background:#153c35;color:white;padding:18px 28px;border:0;border-radius:50px">Explore our work ↗</button></body></html>`)
+<p>Quiet gardens for busy lives.</p><button style="background:#153c35;color:white;padding:18px 28px;border:0;border-radius:50px">Explore our work →</button></body></html>`)
 render()
 </script>

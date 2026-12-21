@@ -50,3 +50,16 @@ class BundleTest(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             self.assertIn(b'Unavailable',z.read('REPORT.txt'))
             self.assertIn(b'Skipped page',z.read('REPORT.txt'))
+
+    @patch('bundle.public',side_effect=lambda url:url)
+    @patch('bundle.fetch',return_value=('<picture><source media="(max-width:600px)" srcset="/mobile.png 1x, /big.png 2x"><img src="/fallback.png"></picture>',SITE))
+    @patch('bundle.download',side_effect=lambda url:(b'PNG',url,'image/png'))
+    def test_picture(self,download,fetch,public):
+        item=page(SITE,False)
+        self.assertIn('fallback.png',item['source'])
+        data,n,fail=bundle([item],[])
+        self.assertEqual((n,fail),(3,0))
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            text=z.read('index.html').decode()
+            self.assertIn('1x, assets/',text)
+            self.assertIn('<img src="assets/',text)

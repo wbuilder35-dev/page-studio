@@ -1,6 +1,7 @@
 """Kali launcher for the local visual studio."""
 from bundle import page, bundle
 import io
+import re
 import json
 import secrets
 import webbrowser
@@ -12,6 +13,27 @@ from studio import address, fetch, prepare, safe
 
 ROOT = Path(__file__).resolve().parent
 TOKEN = secrets.token_urlsafe(32)
+
+LIBRARY = Path.home()/'.local'/'share'/'page-studio'/'designs'
+
+def designs(req):
+    LIBRARY.mkdir(mode=0o700,parents=True,exist_ok=True)
+    action=req.get('action','list')
+    if action=='save':
+        design=req['design']
+        data=json.dumps(design)
+        if len(data)>8192 or not isinstance(design,dict):
+            raise ValueError('Invalid design')
+        key=secrets.token_hex(12)
+        (LIBRARY/(key+'.json')).write_text(data,encoding='utf-8')
+    elif action=='remove':
+        if not re.fullmatch('[a-f0-9]{24}',req['key']):
+            raise ValueError('Unknown design')
+        (LIBRARY/(req['key']+'.json')).unlink(missing_ok=True)
+    items=[]
+    for path in sorted(LIBRARY.glob('*.json'),key=lambda f:f.stat().st_mtime,reverse=True):
+        items.append(dict(key=path.stem,design=json.loads(path.read_text(encoding='utf-8'))))
+    return items
 
 def capture(url, render):
     url = url.strip()
@@ -59,6 +81,8 @@ class Studio(BaseHTTPRequestHandler):
             if not 0 < length <= 32000000:
                 raise ValueError('Maximum project size is 32 MB.')
             req = json.loads(self.rfile.read(length))
+            if self.path == '/designs':
+                return self.reply(json.dumps(designs(req)),'application/json')
             if self.path == '/page':
                 return self.reply(json.dumps(page(req['url'],req['render'],req.get('origin'))),'application/json')
             if self.path == '/bundle':
