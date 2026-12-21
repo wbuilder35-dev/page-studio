@@ -48,9 +48,7 @@ class Designer(unittest.TestCase):
 
    frame.locator('#acceptCookies').evaluate("(el)=>el.addEventListener('click',e=>{el.ownerDocument.body.dataset.ctrlSeen=String(e.ctrlKey);el.closest('#cookieBanner').remove()})")
    frame.locator('#acceptCookies').click(modifiers=['Control'])
-   page.wait_for_function("""() =>
-    !document.querySelector('iframe')?.contentDocument?.querySelector('#cookieBanner')
-   """,timeout=3000).catch?.(()=>{})
+   page.wait_for_timeout(300)
    cookie_state=frame.locator('body').evaluate("(el)=>({ctrlSeen:el.dataset.ctrlSeen||null,banner:!!el.querySelector('#cookieBanner')})")
    self.assertFalse(cookie_state['banner'],
                     'Ctrl-click should activate the cookie button. State: '+str(cookie_state))
