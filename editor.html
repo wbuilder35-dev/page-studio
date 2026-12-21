@@ -27,7 +27,7 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 #swatches{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}#font{height:31px}
 #copy{height:69px}#remove{color:#ffb6b6}aside label[hidden]{display:none}
 #similar,#libraryBtn,#generate{background:#b5a3ff;color:#100f29;border:0;font-weight:650}
-#mode[aria-pressed=true]{background:#64ecd4;color:#0b2032}#family{width:100%}
+#mode[aria-pressed=true],#editMode[aria-pressed=true]{background:#64ecd4;color:#0b2032}#family{width:100%}
 #library{width:min(860px,94vw);padding:24px}#library input{width:100%}
 #designs,.brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;margin:16px 0}
 .card{padding:12px;background:#202f40;border:1px solid #425469;border-radius:10px;overflow-wrap:anywhere}
@@ -36,7 +36,7 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 @media(max-width:1200px){header,nav{flex-wrap:wrap;height:auto}main{height:76vh}}
 </style>
 <header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Add page</button><button id=similar>Create similar</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export ZIP ↓</button></header>
-<nav><button id=libraryBtn>Design library</button><button id=mode aria-pressed=false>Drag mode</button><button id=undo>Undo</button><button id=redo>Redo</button><button id=source>HTML</button><button id=save>Save HTML</button><span id=status role=status>Double-click text to edit. Drag mode reorders blocks.</span><select id=size aria-label="Preview width"><option value="100%">Desktop</option><option value="768px">Tablet</option><option value="390px">Mobile</option></select></nav>
+<nav><button id=libraryBtn>Design library</button><button id=editMode aria-pressed=true>Edit mode: ON</button><button id=mode aria-pressed=false>Drag mode</button><button id=undo>Undo</button><button id=redo>Redo</button><button id=source>HTML</button><button id=save>Save HTML</button><span id=status role=status>Edit mode is ON. Click an element to select it; page actions are paused.</span><select id=size aria-label="Preview width"><option value="100%">Desktop</option><option value="768px">Tablet</option><option value="390px">Mobile</option></select></nav>
 <main><section><iframe title="Page preview" sandbox="allow-same-origin"></iframe></section>
 <aside><b>SITE / PAGES</b>
 <select style="width:100%" id=pages aria-label="Active page"><option>Example</option></select><button id=removePage disabled>Remove selected page</button>
@@ -146,7 +146,7 @@ frame.onload=()=>{
  $('titleField').value=doc.title
  enableEditing(doc)
  doc.addEventListener('mouseover',e=>{if(!selected)$('pick').textContent='Select / '+e.target.tagName.toLowerCase()})
- doc.addEventListener('click',e=>{e.preventDefault();selectElement(e.target)},true)
+ doc.addEventListener('click',e=>{if(!editMode)return;e.preventDefault();e.stopPropagation();selectElement(e.target)},true)
  for(const ev of ['auxclick','dragstart','submit'])doc.addEventListener(ev,e=>e.preventDefault(),true)
 }
 $('undo').onclick=()=>{index--;render()}
@@ -388,7 +388,19 @@ $('open').onchange=async()=>{
 $('source').onclick=()=>{$('code').value=historyList[index];$('modal').showModal()}
 $('cancel').onclick=()=>$('modal').close()
 $('commit').onclick=()=>{loadSource($('code').value);$('modal').close()}
-let moving=false, chosen=null, designs=[], lastLayout=-1
+let editMode=true, moving=false, chosen=null, designs=[], lastLayout=-1
+function updateEditMode(){
+ $('editMode').setAttribute('aria-pressed',String(editMode))
+ $('editMode').textContent=editMode?'Edit mode: ON':'Preview mode: ON'
+ say(editMode
+   ?'Edit mode: click an element to select it. Links and buttons will not activate.'
+   :'Preview mode: links and buttons can be used. Switch Edit mode on to edit elements.')
+ if(!editMode)clearSelection()
+}
+$('editMode').onclick=()=>{
+ editMode=!editMode
+ updateEditMode()
+}
 $('mode').onclick=()=>{
  moving=!moving
  $('mode').setAttribute('aria-pressed',String(moving))
@@ -398,7 +410,7 @@ function enableEditing(doc){
  let drag=null, suppress=false
  doc.addEventListener('dblclick',e=>{
    const node=e.target
-   if(moving||node.children.length||!node.textContent.trim()||node.isContentEditable)return
+   if(!editMode||moving||node.children.length||!node.textContent.trim()||node.isContentEditable)return
    selectElement(node)
    const original=node.textContent
    node.contentEditable='plaintext-only'
