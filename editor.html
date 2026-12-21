@@ -57,6 +57,8 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 <label class=file>Resume project<input hidden type=file id=resume accept=".json"></label><hr>
 <label for=titleField>Page title</label><input id=titleField>
 <button id=rename>Set title</button> <button id=add>Add section</button>
+<button id=addText>Add text</button> <button id=addImage>Add image</button>
+<input hidden type=file id=addImageFile accept="image/png,image/jpeg,image/webp">
 <p>Add public HTTPS pages you own or have permission to copy, one URL at a time. Use Parent to select a whole block before moving it.</p>
 <small>Save project to resume all pages. ZIP includes all imported pages and downloads assets. Switching pages resets undo. Check links before publishing.</small></aside></main>
 <dialog id=library><button id=dismiss>Close</button><h2>Design library</h2>
@@ -81,6 +83,18 @@ function clearSelection(){
  $('panel').hidden=true
  $('pick').textContent='Select an element'
 }
+function directText(el){
+ return [...el.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE).map(node=>node.nodeValue).join('').trim()
+}
+function setDirectText(el,value){
+ const nodes=[...el.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE)
+ if(nodes.length){
+   nodes[0].nodeValue=value
+   nodes.slice(1).forEach(node=>node.remove())
+ }else{
+   el.insertBefore(el.ownerDocument.createTextNode(value),el.firstChild)
+ }
+}
 function selectElement(el){
  clearSelection()
  if(!el||el===frame.contentDocument.documentElement)return
@@ -100,8 +114,9 @@ function selectElement(el){
  const face=style.fontFamily.split(',')[0].replace(/["']/g,'').trim()
  $('family').value=[...$('family').options].some(o=>o.value===face)?face:''
  const hex=s=>'#'+(s.match(/\d+/g)||["0","0","0"]).slice(0,3).map(x=>Number(x).toString(16).padStart(2,'0')).join('')
- $('copy').disabled=!!el.children.length||el.tagName==='IMG'
- $('copy').value=$('copy').disabled?'Select a text element':el.textContent
+ $('copy').disabled=el.tagName==='IMG'
+ $('copy').placeholder=el.children.length?'Edits text directly inside this element; nested elements stay intact.':'Edit this text'
+ $('copy').value=$('copy').disabled?'Images do not contain editable text.':directText(el)
  $('ink').value=hex(style.color)
  $('paint').value=hex(style.backgroundColor)
  $('font').value=parseFloat(style.fontSize)
@@ -154,7 +169,7 @@ $('apply').onclick=()=>{
  if(changed('link')&&!validLink($('link').value))return say('Use an HTTPS, relative, mailto or telephone link.')
  change(el=>{
    if(changed('link'))el.closest('a').setAttribute('href',$('link').value)
-   if(changed('copy')&&!$('copy').disabled)el.textContent=$('copy').value
+   if(changed('copy')&&!$('copy').disabled)setDirectText(el,$('copy').value)
    if($('family').value)el.style.setProperty('font-family',$('family').value,'important')
    if(changed('ink'))el.style.setProperty('color',$('ink').value,'important')
    if(changed('paint'))el.style.setProperty('background-color',$('paint').value,'important')
@@ -217,7 +232,7 @@ $('removePage').onclick=()=>{
  say('Removed '+pageLabel(removed,0).replace(/^\\d+ · /,'')+' from this project. The source website is unchanged.')
 }
 function busy(value){
- for(const id of ['similar','libraryBtn','capture','zip','pages','open','source','save','undo','redo','rename','add','project','resume'])$(id).disabled=value
+ for(const id of ['similar','libraryBtn','capture','zip','pages','open','source','save','undo','redo','rename','add','addText','addImage','project','resume'])$(id).disabled=value
  $('removePage').disabled=value||project.length<2
  $('panel').inert=value
  frame.style.pointerEvents=value?'none':''
@@ -295,6 +310,47 @@ $('add').onclick=()=>change(()=>{
  doc.body.insertAdjacentHTML('beforeend','<section style="padding:6vw;background:#f0f5fa;color:#132237"><h2>New section</h2><p>Click to edit this text.</p><a href="#contact">Get in touch</a></section>')
  doc.body.lastElementChild.scrollIntoView()
 })
+
+function insertNewElement(node,message){
+ const doc=frame.contentDocument
+ let container=selected
+ while(container&&!['BODY','MAIN','SECTION','ARTICLE','HEADER','FOOTER','NAV','DIV'].includes(container.tagName)){
+   container=container.parentElement
+ }
+ if(!container)container=doc.body
+ container.append(node)
+ record(doc.documentElement.outerHTML)
+ selectElement(node)
+ node.scrollIntoView({block:'nearest',behavior:'smooth'})
+ say(message+' Use the inspector to edit it. Export to keep your changes.')
+ stash()
+}
+$('addText').onclick=()=>{
+ const node=frame.contentDocument.createElement('p')
+ node.textContent='New text — select this paragraph and edit it in the inspector.'
+ node.style.cssText='font-size:18px;line-height:1.6;margin:20px 0;'
+ insertNewElement(node,'Text added.')
+}
+$('addImage').onclick=()=>$('addImageFile').click()
+$('addImageFile').onchange=()=>{
+ const file=$('addImageFile').files[0]
+ $('addImageFile').value=''
+ if(!file)return
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5000000){
+   say('Choose PNG, JPEG or WebP up to 5 MB.')
+   return
+ }
+ const reader=new FileReader()
+ reader.onload=()=>{
+   const node=frame.contentDocument.createElement('img')
+   node.src=reader.result
+   node.alt='New image'
+   node.style.cssText='display:block;max-width:100%;height:auto;margin:18px 0;border-radius:8px;'
+   insertNewElement(node,'Image added.')
+ }
+ reader.onerror=()=>say('Could not read that image file.')
+ reader.readAsDataURL(file)
+}
 function replaceImage(el,url){
  el.removeAttribute('srcset')
  el.closest('picture')?.querySelectorAll('source').forEach(node=>node.remove())
