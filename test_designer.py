@@ -32,6 +32,10 @@ class Designer(unittest.TestCase):
    p.wait_for_function('document.querySelector("#pages").options.length===2')
    p.wait_for_function('s=>document.querySelector("iframe").contentDocument.querySelector("img")?.src!==s',arg=first)
    h.dblclick()
+   p.wait_for_function("""() => {
+    const heading=document.querySelector('iframe')?.contentDocument?.querySelector('h1')
+    return heading?.getAttribute('contenteditable')==='true'
+   }""")
    p.keyboard.type('A garden of your own.')
    p.keyboard.press('Enter')
    p.wait_for_function("""() => {
