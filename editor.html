@@ -121,7 +121,7 @@ function selectElement(el){
  $('paint').value=hex(style.backgroundColor)
  $('font').value=parseFloat(style.fontSize)
  $('photoLabel').hidden=$('photo').hidden=el.tagName!=='IMG'
- $('photo').value=el.src||''
+ $('photo').value=el.src?.startsWith('data:')?'':(el.src||'')
  for(const field of document.querySelectorAll('aside input,textarea'))field.dataset.old=field.value
  $('up').disabled=$('down').disabled=$('duplicate').disabled=$('remove').disabled=el===frame.contentDocument.body
 }
