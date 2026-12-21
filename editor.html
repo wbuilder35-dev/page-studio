@@ -361,11 +361,46 @@ function controls(){
  $('undo').disabled=index<=0
  $('redo').disabled=index>=historyList.length-1
 }
+function findConsentOverlay(target,doc){
+ const raw=target?.nodeType===1?target:target?.parentElement
+ if(!raw)return null
+ const action=raw.closest('button,a,[role="button"],input[type="button"],input[type="submit"]')||raw
+ const actionText=[
+   action.innerText,action.textContent,action.getAttribute?.('aria-label'),
+   action.getAttribute?.('title'),action.value
+ ].filter(Boolean).join(' ').replace(/\s+/g,' ').trim()
+ if(!/(accept|agree|allow|got\s*it|dismiss|close|continue|okay|^ok$)/i.test(actionText))return null
+ for(let node=action;node&&node!==doc.body&&node!==doc.documentElement;node=node.parentElement){
+   const style=doc.defaultView.getComputedStyle(node)
+   const name=[node.id,typeof node.className==='string'?node.className:'',node.getAttribute('role')||'',
+     node.getAttribute('aria-label')||''].join(' ')
+   const text=(node.innerText||node.textContent||'').slice(0,3000)
+   const signature=/cookie|consent|privacy|modal|overlay|popup|banner|notice|preferences/i.test(name)
+   const dialog=node.getAttribute('role')==='dialog'||node.getAttribute('aria-modal')==='true'
+   const positioned=(style.position==='fixed'||style.position==='sticky')&&
+     node.getBoundingClientRect().width>120&&node.getBoundingClientRect().height>28
+   const hasConsentCopy=/cookie|consent|privacy|preferences/i.test(text)
+   if((signature||dialog||(positioned&&hasConsentCopy))&&(signature||dialog||hasConsentCopy))return node
+ }
+ return null
+}
+function dismissConsentOverlay(target,doc){
+ const overlay=findConsentOverlay(target,doc)
+ if(!overlay)return false
+ const name=overlay.id?'#'+overlay.id:overlay.className?'the consent banner':'the consent overlay'
+ if(selected&&(selected===overlay||overlay.contains(selected)))clearSelection()
+ overlay.remove()
+ record(doc.documentElement.outerHTML)
+ stash()
+ scanPage()
+ say('Removed '+name+' from this editable copy. This does not submit consent to the original website. Ctrl+Z restores it.')
+ return true
+}
 function installEditModeLock(doc){
  const win=doc.defaultView
  if(!win)return
- // Also track modifiers when focus is inside the preview frame. The outer
- // window tracks the same keys when focus is in the editor chrome.
+ // Keep modifier state in the shared editor context whether the key event
+ // is delivered to the parent window or the preview frame.
  win.addEventListener('keydown',e=>{
    if(e.key==='Control'||e.key==='Meta')controlModifierHeld=true
  },true)
@@ -373,16 +408,19 @@ function installEditModeLock(doc){
    if(e.key==='Control'||e.key==='Meta')controlModifierHeld=false
  },true)
  win.addEventListener('blur',()=>{controlModifierHeld=false},true)
- // Window capture runs before website-level handlers and before document
- // handlers, so normal clicks cannot activate links, buttons or forms.
+ // In Edit mode, Ctrl-click on a cookie/consent action dismisses its overlay
+ // from the editable copy. Imported site scripts are intentionally disabled,
+ // so the original consent JavaScript cannot run in this sandbox.
  win.addEventListener('click',e=>{
    if(!editMode)return
+   const raw=e.target?.nodeType===1?e.target:e.target?.parentElement
    if(hasControlOverride(e)){
-     allowNextSiteClick=true
-     setTimeout(()=>{allowNextSiteClick=false},0)
+     e.preventDefault()
+     e.stopImmediatePropagation()
+     if(raw&&doc.body.contains(raw)&&dismissConsentOverlay(raw,doc))return
+     say('Ctrl-click is reserved for dismissing cookie/consent overlays in Edit mode. Switch to Preview for normal website interaction.')
      return
    }
-   const raw=e.target?.nodeType===1?e.target:e.target?.parentElement
    e.preventDefault()
    e.stopImmediatePropagation()
    if(raw&&doc.body.contains(raw)){
