@@ -204,7 +204,12 @@ const $=id=>document.getElementById(id), frame=document.querySelector('iframe')
 const say=s=>$('status').textContent=s
 let selected, historyList=[], index=-1, outline
 let beginTextEdit=()=>false
-let allowNextSiteClick=false
+let allowNextSiteClick=false, siteClickTimer=0
+function armNextSiteClick(){
+ allowNextSiteClick=true
+ clearTimeout(siteClickTimer)
+ siteClickTimer=setTimeout(()=>{allowNextSiteClick=false},2000)
+}
 function hasControlOverride(event){
  return !!(event&&(event.ctrlKey||event.metaKey||
    (typeof event.getModifierState==='function'&&
@@ -357,32 +362,23 @@ function controls(){
 function installEditModeLock(doc){
  const win=doc.defaultView
  if(!win)return
- let ctrlPointerPending=false, pendingTimer=0
- // Track Control from pointer-down as well as click. Keep a one-shot flag
- // shared with the document editor handler so both layers allow the same click.
- win.addEventListener('pointerdown',e=>{
-   if(editMode&&hasControlOverride(e)){
-     ctrlPointerPending=true
-     allowNextSiteClick=true
-     clearTimeout(pendingTimer)
-     pendingTimer=setTimeout(()=>{
-       ctrlPointerPending=false
-       allowNextSiteClick=false
-     },1500)
-   }
+ // Arm a single page action from the key press itself. This works even when
+ // keyboard focus is in the editor chrome rather than inside the preview.
+ win.addEventListener('keydown',e=>{
+   if(editMode&&(e.key==='Control'||e.key==='Meta'))armNextSiteClick()
  },true)
- win.addEventListener('pointercancel',()=>{
-   ctrlPointerPending=false
-   clearTimeout(pendingTimer)
+ // Some browser/platform combinations only expose Control reliably on the
+ // pointer event, so arm again as the mouse/touch press begins.
+ win.addEventListener('pointerdown',e=>{
+   if(editMode&&hasControlOverride(e))armNextSiteClick()
  },true)
  // Window capture runs before website-level handlers and before document
  // handlers, so normal clicks cannot activate links, buttons or forms.
  win.addEventListener('click',e=>{
    if(!editMode)return
-   if(hasControlOverride(e)||ctrlPointerPending||allowNextSiteClick){
-     ctrlPointerPending=false
-     clearTimeout(pendingTimer)
-     allowNextSiteClick=true
+   if(hasControlOverride(e)||allowNextSiteClick){
+     allowNextSiteClick=false
+     clearTimeout(siteClickTimer)
      setTimeout(()=>{allowNextSiteClick=false},0)
      return
    }
@@ -410,6 +406,9 @@ function installEditModeLock(doc){
    }
  },true)
 }
+window.addEventListener('keydown',e=>{
+ if(editMode&&(e.key==='Control'||e.key==='Meta'))armNextSiteClick()
+},true)
 function render(){
  clearSelection()
  controls()
