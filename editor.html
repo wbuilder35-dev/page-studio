@@ -12,7 +12,7 @@ header{height:68px}strong,#pick{color:#64ecd4}nav{height:58px;background:#192432
 button,input,textarea,select{background:#202f40;color:#e4eef7;border-color:#35465a;font-size:13px}
 button:hover{background:#34465c}#capture,#apply,#zip{background:#64ecd4;color:#0a2427;font-weight:bold}
 label,p,small{color:#aabbd0}aside{width:278px;border-left:1px solid #314153}
-main{height:calc(100vh - 126px)}#status{color:#a7c0d5;overflow:auto;max-height:42px}
+main{height:calc(100vh - 174px)}#status{color:#a7c0d5;overflow:auto;max-height:42px}
 iframe{border-radius:5px}section{padding:0 14px}#render{width:auto}header label{margin:0}
 #open{display:none}.file{cursor:pointer;color:#64ecd4}#code{width:100%;height:55vh;font:13px monospace}
 dialog{width:80%;background:#152333;color:white;border:1px solid #425064;border-radius:10px}
@@ -33,9 +33,16 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 .card{padding:12px;background:#202f40;border:1px solid #425469;border-radius:10px;overflow-wrap:anywhere}
 .card.active{border-color:#64ecd4}.card button{margin:6px 4px 0 0}#dismiss{float:right}
 #url{min-width:100px}header,nav{gap:7px;padding-inline:12px}
-@media(max-width:1200px){header,nav{flex-wrap:wrap;height:auto}main{height:76vh}}
+#pagebar{display:flex;align-items:center;gap:14px;min-height:48px;padding:7px 14px;background:#14202c;border-bottom:1px solid #314153;color:#d8e4ee}
+#pagebar>b{font:600 11px monospace;letter-spacing:1.3px;color:#84a6bc;white-space:nowrap}
+#pageTabs{display:flex;align-items:center;gap:7px;overflow-x:auto;flex:1;min-width:0}
+#pageTabs .page-tab{white-space:nowrap;margin:0;padding:7px 13px;border-radius:7px;background:#202f40;color:#d8e4ee;border:1px solid #35465a}
+#pageTabs .page-tab[aria-current=page]{background:#64ecd4;color:#0a2427;border-color:#64ecd4;font-weight:750}
+#pagebar>small{white-space:nowrap}
+@media(max-width:1200px){header,nav{flex-wrap:wrap;height:auto}#pagebar{flex-wrap:wrap}#pagebar>small{display:none}main{height:72vh}}
 </style>
 <header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Add page</button><button id=similar>Create similar</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export ZIP ↓</button></header>
+<div id=pagebar><b>PROJECT PAGES</b><div id=pageTabs role=tablist aria-label="Project pages"></div><small>Choose Home or another imported page</small></div>
 <nav><button id=libraryBtn>Design library</button><button id=editMode aria-pressed=true>Edit mode: ON</button><button id=mode aria-pressed=false>Drag mode</button><button id=undo>Undo</button><button id=redo>Redo</button><button id=source>HTML</button><button id=save>Save HTML</button><span id=status role=status>Edit mode is ON. Click an element to select it; page actions are paused.</span><select id=size aria-label="Preview width"><option value="100%">Desktop</option><option value="768px">Tablet</option><option value="390px">Mobile</option></select></nav>
 <main><section><iframe title="Page preview" sandbox="allow-same-origin"></iframe></section>
 <aside><b>SITE / PAGES</b>
@@ -145,6 +152,7 @@ frame.onload=()=>{
  const doc=frame.contentDocument
  $('titleField').value=doc.title
  enableEditing(doc)
+ doc.addEventListener('keydown',handleEditorShortcut,true)
  doc.addEventListener('mouseover',e=>{if(!selected)$('pick').textContent='Select / '+e.target.tagName.toLowerCase()})
  doc.addEventListener('click',e=>{if(moving){e.preventDefault();e.stopImmediatePropagation();return}if(!editMode)return;e.preventDefault();e.stopPropagation();selectElement(e.target)},true)
  for(const ev of ['auxclick','dragstart','submit'])doc.addEventListener(ev,e=>e.preventDefault(),true)
@@ -161,6 +169,74 @@ function change(fn){
  if(el?.isConnected)selectElement(el)
  say('Updated locally. Export to keep your changes.')
 }
+let copiedElement=null
+function isTypingTarget(target){
+ return !!(target&&(target.isContentEditable||target.closest?.('input,textarea,select,[contenteditable="true"],[contenteditable="plaintext-only"]')))
+}
+function deleteSelectedElement(){
+ const doc=frame.contentDocument
+ if(!editMode||!selected||selected===doc.body||selected===doc.head||selected===doc.documentElement){
+   say('Select a box first. Click its empty space or use Parent to select its outer box.')
+   return
+ }
+ change(el=>el.remove())
+ say('Selected box deleted. Ctrl+Z restores it.')
+ if(typeof stash==='function')stash()
+}
+function copySelectedElement(){
+ const doc=frame.contentDocument
+ if(!editMode||!selected||selected===doc.body||selected===doc.head||selected===doc.documentElement){
+   say('Select a box first, then press Ctrl+C.')
+   return false
+ }
+ copiedElement=selected.cloneNode(true)
+ say('Box copied. Select a position and press Ctrl+V to paste it.')
+ return true
+}
+function pasteCopiedElement(){
+ if(!editMode||!copiedElement)return false
+ const doc=frame.contentDocument
+ const clone=copiedElement.cloneNode(true)
+ if(selected&&selected!==doc.body&&selected!==doc.documentElement)selected.after(clone)
+ else doc.body.append(clone)
+ clearSelection()
+ record(doc.documentElement.outerHTML)
+ selectElement(clone)
+ say('Box pasted. Ctrl+Z undoes the paste.')
+ if(typeof stash==='function')stash()
+ return true
+}
+function handleEditorShortcut(e){
+ if(!editMode||moving||isTypingTarget(e.target))return
+ const key=e.key.toLowerCase()
+ const mod=e.ctrlKey||e.metaKey
+ if(mod&&key==='z'){
+   if(index>0){e.preventDefault();index--;render();say('Undo.')}
+   return
+ }
+ if(mod&&(key==='y'||(key==='z'&&e.shiftKey))){
+   if(index<historyList.length-1){e.preventDefault();index++;render();say('Redo.')}
+   return
+ }
+ if(mod&&key==='c'){
+   if(copySelectedElement())e.preventDefault()
+   return
+ }
+ if(mod&&key==='v'){
+   if(copiedElement&&pasteCopiedElement())e.preventDefault()
+   return
+ }
+ if(mod&&key==='x'){
+   if(copySelectedElement()){e.preventDefault();deleteSelectedElement()}
+   return
+ }
+ if(!mod&&(key==='delete'||key==='backspace')){
+   if(selected){e.preventDefault();deleteSelectedElement()}
+   return
+ }
+ if(key==='escape'&&selected){clearSelection();say('Selection cleared.')}
+}
+document.addEventListener('keydown',handleEditorShortcut,true)
 $('duplicate').onclick=()=>change(el=>el.after(el.cloneNode(true)))
 $('remove').onclick=()=>change(el=>el.remove())
 $('apply').onclick=()=>{
@@ -204,6 +280,7 @@ function showPage(i){
  record(project[i].source)
  render()
  $('pages').value=String(i)
+ renderPageTabs()
 }
 function pageLabel(p,i){
  try{
@@ -212,9 +289,27 @@ function pageLabel(p,i){
    return (i+1)+' · '+(title||path||'Home').slice(0,64)
  }catch{return (i+1)+' · Page '+(i+1)}
 }
+function renderPageTabs(){
+ const tabs=project.map((p,i)=>{
+   const tab=document.createElement('button')
+   tab.type='button'
+   tab.className='page-tab'
+   tab.setAttribute('role','tab')
+   tab.setAttribute('aria-selected',String(i===active))
+   if(i===active)tab.setAttribute('aria-current','page')
+   const label=pageLabel(p,i).replace(/^\\d+ · /,'')
+   tab.textContent=i===0?'Home':label
+   tab.title=pageLabel(p,i)
+   tab.disabled=false
+   tab.onclick=()=>{if(i!==active){stash();showPage(i)}}
+   return tab
+ })
+ $('pageTabs').replaceChildren(...tabs)
+}
 function refreshPageList(){
- $('pages').replaceChildren(...project.map((p,i)=>new Option(pageLabel(p,i),i)))
+ $('pages').replaceChildren(...project.map((p,i)=>new Option(i===0?'Home · '+pageLabel(p,i).replace(/^\\d+ · /,''):pageLabel(p,i),i)))
  $('removePage').disabled=project.length<2
+ renderPageTabs()
 }
 function resetProject(list){
  project=list
@@ -233,6 +328,7 @@ $('removePage').onclick=()=>{
 }
 function busy(value){
  for(const id of ['similar','libraryBtn','capture','zip','pages','open','source','save','undo','redo','rename','add','addText','addImage','project','resume'])$(id).disabled=value
+ $('pageTabs').querySelectorAll('button').forEach(button=>button.disabled=value)
  $('removePage').disabled=value||project.length<2
  $('panel').inert=value
  frame.style.pointerEvents=value?'none':''
@@ -589,7 +685,7 @@ $('generate').onclick=()=>{
  const item={url:'https://example.invalid/'+name,source:compose(chosen.design)}
  if(!project.length&&index>0)project.push({url:'https://example.invalid/original',source:historyList[index]})
  project.push(item)
- $('pages').replaceChildren(...project.map((p,i)=>new Option((i+1)+' · '+p.url.replace(/^https:\/\/[^/]+/,''),i)))
+ refreshPageList()
  showPage(project.length-1)
  $('library').close()
  say('New page added. Double-click text or select the artwork to replace it. Save HTML exports this page.')
