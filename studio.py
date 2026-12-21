@@ -60,9 +60,15 @@ def prepare(data, url):
             # libxml may nest the fallback img inside the HTML5 void source.
             for child in reversed(list(el)):
                 el.addnext(child)
-        if tag in 'script iframe frame frameset base meta object embed input textarea select template noscript audio video foreignobject animate set'.split() or (tag=='link' and el.get('rel','').lower()!='stylesheet'):
+        if tag in 'script iframe frame frameset base object embed input textarea select template noscript audio video foreignobject animate set'.split() or (tag=='link' and el.get('rel','').lower()!='stylesheet'):
             el.drop_tree()
             continue
+        if tag=='meta':
+            name=(el.get('name') or '').lower()
+            equiv=(el.get('http-equiv') or '').lower()
+            if el.get('charset') or name in ('viewport','referrer') or equiv in ('content-security-policy','refresh'):
+                el.drop_tree()
+                continue
         if tag=='form':
             el.drop_tag()
             continue
