@@ -19,10 +19,14 @@ dialog{width:80%;background:#152333;color:white;border:1px solid #425064;border-
 dialog::backdrop{background:#08101acc}
 @media(max-width:1080px){header,nav{height:auto;flex-wrap:wrap}main{height:76vh}strong{font-size:15px}}
 </style>
-<header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Import page</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export ZIP ↓</button></header>
+<header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Import site</button><button hidden id=stop>Stop</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export ZIP ↓</button></header>
 <nav><button id=undo>Undo</button><button id=redo>Redo</button><button id=source>HTML</button><button id=save>Save HTML</button><span id=status role=status>Click any element to start editing the example.</span><select id=size aria-label="Preview width"><option value="100%">Desktop</option><option value="768px">Tablet</option><option value="390px">Mobile</option></select></nav>
 <main><section><iframe title="Page preview" sandbox="allow-same-origin"></iframe></section>
-<aside><b>PAGE / 01</b>
+<aside><b>SITE / PAGES</b>
+<label>Page limit · 1 for a single page<input type=number id=limit min=1 max=500 value=50></label>
+<select style="width:100%" id=pages aria-label="Active page"><option>Example</option></select>
+<button id=project>Save project</button>
+<label class=file>Resume project<input hidden type=file id=resume accept=".json"></label><hr>
 <label for=titleField>Page title</label><input id=titleField>
 <button id=rename>Set title</button> <button id=add>Add section</button>
 <hr><b>INSPECTOR</b><p id=pick>Select an element</p>
@@ -37,7 +41,7 @@ dialog::backdrop{background:#08101acc}
 <button id=apply>Apply changes</button>
 <button id=parentBtn>Parent</button> <button id=up>↑ Move</button> <button id=down>↓ Move</button> <button id=duplicate>Duplicate</button> <button id=remove>Delete</button>
 </div><p>Import public HTTPS pages you own or have permission to copy. Use Parent to select a whole block before moving it.</p>
-<small>Save HTML to resume later. Assets may load from the original site. Check links before publishing.</small></aside></main>
+<small>Save project to resume all pages. ZIP includes all imported pages and downloads assets. Switching pages resets undo. Check links before publishing.</small></aside></main>
 <dialog id=modal><h2>HTML source</h2><p>Scripts, forms and embeds are disabled. Only open your own trusted HTML.</p><textarea id=code></textarea><button id=cancel>Cancel</button> <button id=commit>Apply HTML</button></dialog>
 <script>
 const $=id=>document.getElementById(id), frame=document.querySelector('iframe')
@@ -143,29 +147,106 @@ async function request(route,body){
  if(!response.ok)throw Error(await response.text())
  return response
 }
+let project=[], active=0, skipped=[], stop=false
+function stash(){
+ if(project.length)project[active].source=historyList[index]
+}
+function showPage(i){
+ active=i
+ historyList=[]
+ index=-1
+ record(project[i].source)
+ render()
+ $('pages').value=String(i)
+}
+function resetProject(list){
+ project=list
+ $('pages').replaceChildren(...list.map((p,i)=>new Option((i+1)+' · '+p.url.replace(/^https:\/\/[^/]+/,'') ,i)))
+ showPage(0)
+}
+$('pages').onchange=e=>{stash();showPage(Number(e.target.value))}
+$('stop').onclick=()=>{stop=true;say('Stopping after this page…')}
+function busy(value){
+ for(const id of ['capture','zip','pages','open','source','save','undo','redo','rename','add','project','resume'])$(id).disabled=value
+ $('panel').inert=value
+ frame.style.pointerEvents=value?'none':''
+ if(!value)controls()
+}
 $('capture').onclick=async()=>{
- if(!$('url').value.trim())return say('Paste a website address first.')
- $('capture').disabled=true
- say('Loading a local copy…')
+ const start=$('url').value.trim()
+ if(!start)return say('Paste a website address first.')
+ if(project.length&&!confirm('Replace this project? Save your project first to keep it.'))return
+ const limit=Math.min(500,Math.max(1,Number($('limit').value)||1))
+ const renderJS=$('render').checked
+ const queue=new Set([start]), seen=new Map(), list=[], missed=[]
+ busy(true)
+ stop=false
+ $('stop').hidden=false
  try{
-   const response=await request('/capture',{url:$('url').value,render:$('render').checked})
-   record(await response.text())
-   render()
-   say('Imported. Select text, an image or a section.')
+   for(const url of queue){
+     if(stop||list.length>=limit)break
+     if(seen.has(url))continue
+     say('Importing '+(list.length+1)+' · '+queue.size+' discovered · '+missed.length+' failed')
+     try{
+       const response=await request('/page',{url,render:renderJS,origin:list[0]?.url})
+       const item=await response.json()
+       seen.set(url,item)
+       if(seen.has(item.url)&&item.url!==url){
+         seen.get(item.url)?.aliases.push(url)
+         continue
+       }
+       seen.set(item.url,item)
+       item.aliases=[url]
+       list.push(item)
+       for(const link of item.links)queue.add(link)
+       delete item.links
+     }catch(e){
+       if(!list.length)throw e
+       missed.push('Skipped '+url+' · '+e.message)
+       seen.set(url,null)
+     }
+   }
+   if(!list.length)return
+   skipped=missed.concat([...queue].filter(u=>!seen.has(u)).map(u=>'Not imported: '+u))
+   resetProject(list)
+   say(list.length+' pages ready · '+skipped.length+' skipped. Select a page in the sidebar.')
  }catch(e){say(e.message+' Try toggling Render JS.')}
- finally{$('capture').disabled=false}
+ finally{busy(false);$('stop').hidden=true}
 }
 $('url').onkeydown=e=>{if(e.key==='Enter')$('capture').click()}
-$('zip').onclick=async()=>{
+function download(blob,name){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(blob)
+ a.download=name
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function currentPages(){
+ stash()
+ return project.length?project:[{url:'https://example.invalid/',source:historyList[index]}]
+}
+$('project').onclick=()=>download(new Blob([JSON.stringify({pages:currentPages(),skipped})],{type:'application/json'}),'studio.json')
+$('resume').onchange=async()=>{
  try{
-   const res=await request('/zip',{source:'<!doctype html>'+historyList[index]})
-   const a=document.createElement('a')
-   a.download='sister-site.zip'
-   a.href=URL.createObjectURL(await res.blob())
-   a.click()
-   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
-   say('ZIP prepared. Check external images, styles and links.')
+   const obj=JSON.parse(await $('resume').files[0].text())
+   if(!obj.pages?.length)throw Error('Missing pages')
+   const list=obj.pages.map(p=>({...p,source:clean(p.source)}))
+   skipped=obj.skipped||[]
+   resetProject(list)
+   say('Restored '+list.length+' pages.')
+ }catch(e){say('Cannot read project. '+e.message)}
+ finally{$('resume').value=''}
+}
+$('zip').onclick=async()=>{
+ busy(true)
+ say('Downloading assets and building ZIP…')
+ try{
+   const pages=currentPages()
+   const res=await request('/bundle',{pages,skipped})
+   download(await res.blob(),'sister-site.zip')
+   say(pages.length+' pages · '+res.headers.get('X-Assets')+' assets · '+res.headers.get('X-Failed')+' failed assets · '+skipped.length+' skipped pages. See REPORT.txt.')
  }catch(e){say(e.message)}
+ finally{busy(false)}
 }
 $('up').onclick=()=>change(el=>el.previousElementSibling?.before(el))
 $('down').onclick=()=>change(el=>el.nextElementSibling?.after(el))
@@ -182,7 +263,7 @@ $('upload').onchange=()=>{
  reader.onload=()=>{if(selected===target)change(el=>el.src=reader.result)}
  reader.readAsDataURL(file)
 }
-function loadSource(raw){
+function clean(raw){
  const doc=new DOMParser().parseFromString(raw,'text/html')
  doc.querySelectorAll('script,base,meta,iframe,object,embed,template,input,textarea,select,source,link:not([rel="stylesheet"])').forEach(e=>e.remove())
  doc.querySelectorAll('form').forEach(e=>e.replaceWith(...e.childNodes))
@@ -192,13 +273,16 @@ function loadSource(raw){
    }
  }
  doc.head.insertAdjacentHTML('afterbegin',`<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https:; img-src https: data:; font-src https: data:; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">`)
- record(doc.documentElement.outerHTML)
+ return doc.documentElement.outerHTML
+}
+function loadSource(raw){
+ record(clean(raw))
  render()
  say('Local page loaded.')
 }
 $('open').onchange=async()=>{
  const file=$('open').files[0]
- if(file)loadSource(await file.text())
+ if(file){skipped=[]; resetProject([{url:'https://example.invalid/',source:clean(await file.text())}])}
  $('open').value=''
 }
 $('source').onclick=()=>{$('code').value=historyList[index];$('modal').showModal()}
