@@ -489,7 +489,7 @@ function updateEditMode(){
  $('editMode').setAttribute('aria-pressed',String(editMode))
  $('editMode').textContent=editMode?'Edit mode: ON':'Preview mode: ON'
  say(editMode
-   ?'Edit mode: click an element to select it. Links and buttons will not activate.'
+   ?'Edit mode: click a small item to select it, or drag a rectangle around an area to select its best-fitting box.'
    :'Preview mode: links and buttons can be used. Switch Edit mode on to edit elements.')
  if(!editMode)clearSelection()
 }
@@ -526,23 +526,82 @@ function enableEditing(doc){
  doc.addEventListener('click',e=>{
    if(suppress||e.target.isContentEditable){e.stopImmediatePropagation();suppress=false}
  },true)
+ let marquee=null
  doc.addEventListener('pointerdown',e=>{
    suppress=false
-   if(!moving||e.button!==0)return
-   const preferred=selected?.contains(e.target)&&selected!==doc.body?selected:null
-   const el=preferred||e.target.closest('article,section,div,header,footer,nav,main,aside,figure,li,button,a,img')||e.target
-   if(!doc.body.contains(el)||el===doc.body||el===doc.documentElement)return
-   e.preventDefault()
-   e.stopPropagation()
-   selectElement(el)
-   const current=doc.defaultView.getComputedStyle(el).translate
-   const parts=current&&current!=='none'?current.trim().split(/\s+/).map(parseFloat):[]
-   const startX=Number.isFinite(parts[0])?parts[0]:0
-   const startY=Number.isFinite(parts[1])?parts[1]:0
-   drag={el,startX,startY,x:e.clientX,y:e.clientY,moved:false,cursor:el.style.cursor}
-   el.style.cursor='grabbing'
-   try{el.setPointerCapture(e.pointerId)}catch{}
+   if(e.button!==0||!editMode)return
+   if(moving){
+     const preferred=selected?.contains(e.target)&&selected!==doc.body?selected:null
+     const el=preferred||e.target.closest('article,section,div,header,footer,nav,main,aside,figure,li,button,a,img')||e.target
+     if(!doc.body.contains(el)||el===doc.body||el===doc.documentElement)return
+     e.preventDefault()
+     e.stopPropagation()
+     selectElement(el)
+     const current=doc.defaultView.getComputedStyle(el).translate
+     const parts=current&&current!=='none'?current.trim().split(/\s+/).map(parseFloat):[]
+     const startX=Number.isFinite(parts[0])?parts[0]:0
+     const startY=Number.isFinite(parts[1])?parts[1]:0
+     drag={el,startX,startY,x:e.clientX,y:e.clientY,moved:false,cursor:el.style.cursor}
+     el.style.cursor='grabbing'
+     try{el.setPointerCapture(e.pointerId)}catch{}
+     return
+   }
+   marquee={x:e.clientX,y:e.clientY,moved:false,box:null}
+   try{doc.body.setPointerCapture(e.pointerId)}catch{}
  },true)
+ function depth(el){
+   let n=0
+   while(el?.parentElement){n++;el=el.parentElement}
+   return n
+ }
+ function marqueeTarget(rect){
+   const excluded=new Set(['SCRIPT','STYLE','META','LINK','BR','HR','WBR','NOSCRIPT'])
+   const candidates=[...doc.body.querySelectorAll('*')].filter(el=>{
+     if(excluded.has(el.tagName)||el.closest('svg')&&el.tagName!=='SVG')return false
+     const r=el.getBoundingClientRect()
+     if(r.width<2||r.height<2)return false
+     const visible=doc.defaultView.getComputedStyle(el)
+     if(visible.display==='none'||visible.visibility==='hidden'||Number(visible.opacity)===0)return false
+     return r.left<=rect.left+1&&r.top<=rect.top+1&&r.right>=rect.right-1&&r.bottom>=rect.bottom-1
+   })
+   candidates.sort((a,b)=>{
+     const ra=a.getBoundingClientRect(), rb=b.getBoundingClientRect()
+     const areaA=ra.width*ra.height, areaB=rb.width*rb.height
+     if(Math.abs(areaA-areaB)>1)return areaA-areaB
+     return depth(b)-depth(a)
+   })
+   if(candidates.length)return candidates[0]
+   let best=null,bestArea=Infinity
+   for(const el of doc.body.querySelectorAll('*')){
+     if(excluded.has(el.tagName))continue
+     const r=el.getBoundingClientRect()
+     const overlapW=Math.max(0,Math.min(r.right,rect.right)-Math.max(r.left,rect.left))
+     const overlapH=Math.max(0,Math.min(r.bottom,rect.bottom)-Math.max(r.top,rect.top))
+     const overlap=overlapW*overlapH, area=r.width*r.height
+     if(overlap>0&&area<bestArea){best=el;bestArea=area}
+   }
+   return best
+ }
+ function finishMarquee(e){
+   if(!marquee)return false
+   const state=marquee
+   marquee=null
+   state.box?.remove()
+   if(!state.moved)return false
+   e.preventDefault()
+   e.stopImmediatePropagation()
+   suppress=true
+   const rect={
+     left:Math.min(state.x,e.clientX),top:Math.min(state.y,e.clientY),
+     right:Math.max(state.x,e.clientX),bottom:Math.max(state.y,e.clientY)
+   }
+   const target=marqueeTarget(rect)
+   if(target){
+     selectElement(target)
+     say('Selected the smallest box that fits the marked area. Use Parent to select its container.')
+   }else say('No element found in that area. Try drawing around the item more closely.')
+   return true
+ }
  function finishDrag(){
    if(!drag)return
    const {el,moved,cursor}=drag
@@ -558,6 +617,21 @@ function enableEditing(doc){
    }
  }
  doc.addEventListener('pointermove',e=>{
+   if(marquee){
+     const dx=e.clientX-marquee.x,dy=e.clientY-marquee.y
+     if(!marquee.moved&&Math.hypot(dx,dy)<5)return
+     marquee.moved=true
+     e.preventDefault()
+     const left=Math.min(marquee.x,e.clientX),top=Math.min(marquee.y,e.clientY)
+     const width=Math.abs(dx),height=Math.abs(dy)
+     if(!marquee.box){
+       marquee.box=doc.createElement('div')
+       marquee.box.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;border:2px dashed #64ecd4;background:rgba(100,236,212,.12);box-sizing:border-box'
+       doc.body.append(marquee.box)
+     }
+     Object.assign(marquee.box.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'})
+     return
+   }
    if(!drag)return
    const dx=e.clientX-drag.x, dy=e.clientY-drag.y
    if(!drag.moved&&Math.hypot(dx,dy)<3)return
@@ -565,8 +639,8 @@ function enableEditing(doc){
    e.preventDefault()
    drag.el.style.translate=(drag.startX+dx)+'px '+(drag.startY+dy)+'px'
  },true)
- doc.addEventListener('pointercancel',finishDrag,true)
- doc.addEventListener('pointerup',finishDrag,true)
+ doc.addEventListener('pointercancel',e=>{finishMarquee(e);finishDrag()},true)
+ doc.addEventListener('pointerup',e=>{if(!finishMarquee(e))finishDrag()},true)
 }
 function sample(doc,name){
  const style=el=>doc.defaultView.getComputedStyle(el)
