@@ -52,17 +52,17 @@ class Designer(unittest.TestCase):
    wait_for_state('second page to appear','document.querySelector("#pages").options.length===2')
    wait_for_state('second page preview to load a new image','s=>document.querySelector("iframe").contentDocument.querySelector("img")?.src!==s',first)
    h.click()
+   wait_for_state('heading to be selected in the inspector',"""() =>
+    document.querySelector('#panel')?.hidden===false &&
+    document.querySelector('#editTextInline')?.disabled===false
+   """)
    p.click('#editTextInline')
-   wait_for_state('heading to enter direct text-edit mode',"""() => {
+   self.assertEqual(p.locator('#copy').input_value(),'Gardens made for living.')
+   p.fill('#copy','A garden of your own.')
+   p.click('#apply')
+   wait_for_state('edited heading text to be applied',"""() => {
     const heading=document.querySelector('iframe')?.contentDocument?.querySelector('h1')
-    return heading?.getAttribute('contenteditable')==='true'
-   }""")
-   p.keyboard.type('A garden of your own.')
-   p.keyboard.press('Enter')
-   wait_for_state('edited heading text to be saved',"""() => {
-    const heading=document.querySelector('iframe')?.contentDocument?.querySelector('h1')
-    return heading?.innerText==='A garden of your own.' &&
-           !heading.hasAttribute('contenteditable')
+    return heading?.innerText==='A garden of your own.'
    }""")
    self.assertEqual(h.inner_text(),'A garden of your own.')
    p.select_option('#family','Verdana')
