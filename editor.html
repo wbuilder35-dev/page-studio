@@ -1194,7 +1194,7 @@ function enableEditing(doc){
  let marquee=null
  doc.addEventListener('pointerdown',e=>{
    suppress=false
-   if(e.ctrlKey||e.metaKey||ctrlPointerPending)return
+   if(e.ctrlKey||e.metaKey)return
    if(e.button!==0||!editMode)return
    if(moving){
      const resolved=resolveSelectionTarget(e.target)
