@@ -12,6 +12,7 @@ class Designer(unittest.TestCase):
    <header style="height:90px;padding:20px;position:sticky;top:0;background:#ddd">
     <a id="jump" href="#services">Services</a>
     <button id="topButton" type="button">Top action</button>
+    <div id="cookieBanner"><button id="acceptCookies" type="button">Accept cookies</button></div>
    </header>
    <main style="height:1500px;padding-top:1100px">
     <section id="services" style="height:400px;background:#eee"><h1>Services section</h1></section>
@@ -28,18 +29,28 @@ class Designer(unittest.TestCase):
    page.set_default_timeout(10000)
    page.goto('http://'+srv.host)
    frame=page.frame_locator('iframe')
+   frame.locator('#topButton').evaluate("(el)=>el.addEventListener('click',()=>el.dataset.activated='true')")
+   frame.locator('#topButton').click()
+   self.assertIsNone(frame.locator('#topButton').get_attribute('data-activated'))
+   self.assertIn('#topButton',page.locator('#pick').inner_text())
+   self.assertTrue(page.locator('#panel').is_visible())
+   scroll=frame.locator('body').evaluate('(el)=>el.ownerDocument.defaultView.scrollY')
+   self.assertEqual(scroll,0,'Top-page buttons must be selected, not activated')
+
+   frame.locator('#acceptCookies').evaluate("(el)=>el.addEventListener('click',()=>el.closest('#cookieBanner').remove())")
+   frame.locator('#acceptCookies').click(modifiers=['Control'])
+   page.wait_for_function("""() =>
+    !document.querySelector('iframe')?.contentDocument?.querySelector('#cookieBanner')
+   """)
+   self.assertEqual(page.locator('#editMode').get_attribute('aria-pressed'),'true',
+                    'Ctrl-click must not switch the editor out of Edit mode')
+
    frame.locator('#jump').click()
    page.wait_for_function("""() =>
     document.querySelector('#pick')?.textContent.includes('#jump')
    """)
    scroll=frame.locator('body').evaluate('(el)=>el.ownerDocument.defaultView.scrollY')
-   self.assertEqual(scroll,0,'Edit mode must not follow in-page navigation')
-   self.assertTrue(page.locator('#panel').is_visible())
-   self.assertIn('#jump',page.locator('#pick').inner_text())
-   frame.locator('#topButton').click()
-   self.assertIn('#topButton',page.locator('#pick').inner_text())
-   scroll=frame.locator('body').evaluate('(el)=>el.ownerDocument.defaultView.scrollY')
-   self.assertEqual(scroll,0,'Top-page buttons must be selected, not activated')
+   self.assertEqual(scroll,0,'Ordinary clicks must remain locked after Ctrl-click')
    page.click('#editMode')
    frame.locator('#jump').click()
    page.wait_for_function("""() =>
