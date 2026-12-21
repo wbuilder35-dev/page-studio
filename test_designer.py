@@ -59,11 +59,22 @@ class Designer(unittest.TestCase):
    self.assertEqual(scroll,0,'Top-page buttons must be selected, not activated')
 
    page.keyboard.down('Control')
+   control_state=page.evaluate("() => window.__pageStudioControlState?.() || null")
+   self.assertTrue(control_state and control_state['held'],
+                   'The editor must detect held Control before the preview click. State: '+str(control_state))
    frame.locator('#acceptCookies').click()
    page.keyboard.up('Control')
-   page.wait_for_function("""() =>
-    !document.querySelector('iframe')?.contentDocument?.querySelector('#cookieBanner')
-   """)
+   page.wait_for_timeout(150)
+   cookie_state=page.evaluate("""() => {
+    const doc=document.querySelector('iframe')?.contentDocument
+    return {
+     control:window.__pageStudioControlState?.()||null,
+     banner:!!doc?.querySelector('#cookieBanner'),
+     status:document.querySelector('#status')?.innerText||''
+    }
+   }""")
+   self.assertFalse(cookie_state['banner'],
+                    'Ctrl-click should remove the consent overlay from the edit copy. State: '+str(cookie_state))
    self.assertEqual(page.locator('#editMode').get_attribute('aria-pressed'),'true',
                     'Ctrl-click must keep Edit mode active')
    self.assertIn('does not submit consent',page.locator('#status').inner_text())
