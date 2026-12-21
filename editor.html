@@ -205,6 +205,11 @@ const say=s=>$('status').textContent=s
 let selected, historyList=[], index=-1, outline
 let beginTextEdit=()=>false
 let allowNextSiteClick=false
+function hasControlOverride(event){
+ return !!(event&&(event.ctrlKey||event.metaKey||
+   (typeof event.getModifierState==='function'&&
+    (event.getModifierState('Control')||event.getModifierState('Meta')))))
+}
 function clearSelection(){
  if(selected){
    if(outline?.value)selected.style.setProperty('outline',outline.value,outline.priority)
@@ -353,13 +358,17 @@ function installEditModeLock(doc){
  const win=doc.defaultView
  if(!win)return
  let ctrlPointerPending=false, pendingTimer=0
- // Track the modifier from pointer-down as well as click. Some Chromium /
- // desktop combinations do not expose it consistently on every event.
+ // Track Control from pointer-down as well as click. Keep a one-shot flag
+ // shared with the document editor handler so both layers allow the same click.
  win.addEventListener('pointerdown',e=>{
-   if(editMode&&(e.ctrlKey||e.metaKey)){
+   if(editMode&&hasControlOverride(e)){
      ctrlPointerPending=true
+     allowNextSiteClick=true
      clearTimeout(pendingTimer)
-     pendingTimer=setTimeout(()=>{ctrlPointerPending=false},1500)
+     pendingTimer=setTimeout(()=>{
+       ctrlPointerPending=false
+       allowNextSiteClick=false
+     },1500)
    }
  },true)
  win.addEventListener('pointercancel',()=>{
@@ -370,7 +379,7 @@ function installEditModeLock(doc){
  // handlers, so normal clicks cannot activate links, buttons or forms.
  win.addEventListener('click',e=>{
    if(!editMode)return
-   if(e.ctrlKey||e.metaKey||ctrlPointerPending){
+   if(hasControlOverride(e)||ctrlPointerPending||allowNextSiteClick){
      ctrlPointerPending=false
      clearTimeout(pendingTimer)
      allowNextSiteClick=true
@@ -1179,7 +1188,7 @@ function enableEditing(doc){
    }
  },true)
  doc.addEventListener('click',e=>{
-   if(editMode&&(e.ctrlKey||e.metaKey||allowNextSiteClick))return
+   if(editMode&&(hasControlOverride(e)||allowNextSiteClick))return
    if(suppress||e.target.isContentEditable){
      e.stopImmediatePropagation()
      suppress=false
@@ -1195,7 +1204,7 @@ function enableEditing(doc){
  let marquee=null
  doc.addEventListener('pointerdown',e=>{
    suppress=false
-   if(e.ctrlKey||e.metaKey)return
+   if(hasControlOverride(e)||allowNextSiteClick)return
    if(e.button!==0||!editMode)return
    if(moving){
      const resolved=resolveSelectionTarget(e.target)
