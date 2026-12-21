@@ -18,7 +18,22 @@ iframe{border-radius:5px}section{padding:0 14px}#render{width:auto}header label{
 dialog{width:80%;background:#152333;color:white;border:1px solid #425064;border-radius:10px}
 dialog::backdrop{background:#08101acc}
 @media(max-width:1080px){header,nav{height:auto;flex-wrap:wrap}main{height:76vh}strong{font-size:15px}}
-aside{width:300px;padding:16px}aside b{font:600 11px monospace;letter-spacing:1.5px;color:#84a6bc}
+aside{width:360px;padding:14px;overflow-y:auto}
+aside b{font:600 11px monospace;letter-spacing:1.5px;color:#84a6bc}
+.tool-group{border:1px solid #314459;border-radius:9px;padding:9px 10px;margin:9px 0;background:#14202b}
+.tool-group summary{cursor:pointer;font-weight:700;color:#d8e4ee;padding:3px 0 7px}
+.tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tool-grid label{min-width:0;margin:7px 0 2px}
+.tool-grid input,.tool-grid select{width:100%;min-width:0}
+.quick-presets{border:1px solid #314459;background:#14202b;border-radius:9px;padding:10px;margin:10px 0}
+.preset-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.preset-row button,.action-row button{margin:0;padding:8px 5px}
+.action-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+#apply{width:100%;margin:8px 0}
+#targetWrap{display:flex;align-items:center;gap:5px;margin:0;font-size:12px;white-space:nowrap}
+#targetWrap select{width:auto;max-width:85px;padding:6px;font-size:12px}
+input[type=range]{padding:0;accent-color:#64ecd4}
+@media(max-width:1200px){aside{width:340px}}
 aside label{margin:9px 0 4px;font-size:12px}aside button{margin-top:7px;padding:8px}
 aside input[type=color]{height:31px;padding:2px;cursor:pointer}
 hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
@@ -43,7 +58,7 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 </style>
 <header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Add page</button><button id=similar>Create similar</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export website ↓</button><button id=handoff>Export for AI editors ↓</button></header>
 <div id=pagebar><b>PROJECT PAGES</b><div id=pageTabs role=tablist aria-label="Project pages"></div><small>Choose Home or another imported page</small></div>
-<nav><button id=libraryBtn>Design library</button><button id=editMode aria-pressed=true>Edit mode: ON</button><button id=mode aria-pressed=false>Drag mode</button><button id=undo>Undo</button><button id=redo>Redo</button><button id=source>HTML</button><button id=save>Save HTML</button><span id=status role=status>Edit mode is ON. Click an element to select it; page actions are paused.</span><select id=size aria-label="Preview width"><option value="100%">Desktop</option><option value="768px">Tablet</option><option value="390px">Mobile</option></select></nav>
+<nav><button id=libraryBtn>Design library</button><button id=editMode aria-pressed=true>Edit mode: ON</button><label id=targetWrap>Target <select id=selectMode aria-label="Selection target"><option value=any>Any</option><option value=text>Text</option><option value=image>Image</option><option value=box>Box</option></select></label><button id=mode aria-pressed=false>Drag mode</button><button id=undo>Undo</button><button id=redo>Redo</button><button id=source>HTML</button><button id=save>Save HTML</button><span id=status role=status>Edit mode is ON. Click an element to select it; page actions are paused.</span><select id=size aria-label="Preview width"><option value="100%">Desktop</option><option value="768px">Tablet</option><option value="390px">Mobile</option></select></nav>
 <main><section><iframe title="Page preview" sandbox="allow-same-origin"></iframe></section>
 <aside><b>SITE / PAGES</b>
 <select style="width:100%" id=pages aria-label="Active page"><option>Example</option></select><button id=removePage disabled>Remove selected page</button>
@@ -54,16 +69,46 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 </details>
 <hr><b>INSPECTOR</b><p id=pick>Select an element</p>
 <div id=panel hidden>
-<label for=copy>Text</label><textarea rows=4 id=copy></textarea>
-<label for=family>Typeface</label><select id=family><option value="">Current font</option><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Trebuchet MS</option><option>Times New Roman</option><option>Courier New</option><option>system-ui</option><option>serif</option><option>monospace</option></select>
-<div id=swatches><div><label for=ink>Text colour</label><input type=color id=ink>
-</div><div><label for=paint>Background</label><input type=color id=paint>
-</div><div><label for=font>Size (px)</label><input type=number min=1 max=500 id=font></div></div>
-<label for=photo id=photoLabel>Image URL</label><input id=photo>
+<details open class=tool-group><summary>Content</summary>
+<label for=copy>Text content</label><textarea rows=3 id=copy placeholder="Select a text element to edit its words"></textarea>
 <label id=linkLabel for=link>Link destination</label><input id=link>
+</details>
+<details open class=tool-group><summary>Typography</summary><div class=tool-grid>
+<label>Typeface<select id=family><option value="">Keep current</option><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Trebuchet MS</option><option>Times New Roman</option><option>Courier New</option><option>system-ui</option><option>serif</option><option>monospace</option></select></label>
+<label>Font size · px<input type=number min=1 max=500 id=font></label>
+<label>Weight<select id=weight><option value="">Keep current</option><option value=300>Light</option><option value=400>Regular</option><option value=500>Medium</option><option value=600>Semi-bold</option><option value=700>Bold</option><option value=800>Extra bold</option></select></label>
+<label>Alignment<select id=align><option value="">Keep current</option><option value=left>Left</option><option value=center>Centre</option><option value=right>Right</option><option value=justify>Justify</option></select></label>
+<label>Line height<input type=number min=0.5 max=4 step=.05 id=lineHeight></label>
+<label>Letter spacing · px<input type=number min=-10 max=40 step=.1 id=letterSpacing></label>
+<label>Text style<select id=decoration><option value="">Keep current</option><option value=none>None</option><option value=underline>Underline</option><option value=line-through>Strike through</option><option value=overline>Overline</option></select></label>
+<label>Text case<select id=transform><option value="">Keep current</option><option value=none>Normal</option><option value=uppercase>UPPERCASE</option><option value=lowercase>lowercase</option><option value=capitalize>Capitalize</option></select></label>
+</div></details>
+<details open class=tool-group><summary>Colours & blending</summary><div class=tool-grid>
+<label>Text colour<input type=color id=ink></label><label>Background colour<input type=color id=paint></label>
+<label>Opacity · %<input type=range min=0 max=100 step=1 id=opacity></label>
+<label>Blend mode<select id=blend><option value=normal>Normal</option><option value=multiply>Multiply</option><option value=screen>Screen</option><option value=overlay>Overlay</option><option value=darken>Darken</option><option value=lighten>Lighten</option><option value=color-dodge>Color dodge</option><option value=color-burn>Color burn</option><option value=soft-light>Soft light</option><option value=hard-light>Hard light</option><option value=difference>Difference</option></select></label>
+<label>Visual effect<select id=filter><option value=none>None</option><option value="grayscale(1)">Black & white</option><option value="sepia(1)">Sepia</option><option value="saturate(1.5)">Vibrant</option><option value="contrast(1.2)">High contrast</option><option value="blur(2px)">Soft blur</option><option value="brightness(1.15)">Brighter</option></select></label>
+<label>Shadow<select id=shadow><option value="">Keep current</option><option value=none>None</option><option value="0 2px 10px rgba(0,0,0,.12)">Soft</option><option value="0 8px 24px rgba(0,0,0,.18)">Lifted</option><option value="0 14px 38px rgba(0,0,0,.28)">Strong</option></select></label>
+</div><label>Background gradient<select id=gradient><option value="">Keep current</option><option value=none>Remove gradient</option><option value="linear-gradient(135deg,#667eea,#764ba2)">Violet glow</option><option value="linear-gradient(135deg,#06b6d4,#2563eb)">Ocean blue</option><option value="linear-gradient(135deg,#f97316,#ec4899)">Sunset</option><option value="linear-gradient(135deg,#10b981,#0f766e)">Fresh green</option><option value="linear-gradient(135deg,#1e293b,#475569)">Slate</option></select></label>
+</details>
+<details open class=tool-group><summary>Size, corners & spacing</summary><div class=tool-grid>
+<label>Width · px<input type=number min=0 max=3000 id=elemWidth></label><label>Height · px<input type=number min=0 max=3000 id=elemHeight></label>
+<label>Padding · all sides<input type=number min=0 max=300 id=padding></label><label>Margin · all sides<input type=number min=-100 max=300 id=margin></label>
+<label>Corner roundness<input type=number min=0 max=300 id=radius></label><label>Border width<input type=number min=0 max=40 id=borderWidth></label>
+<label>Border colour<input type=color id=borderColor></label>
+<label>Border style<select id=borderStyle><option value="">Keep current</option><option value=none>None</option><option value=solid>Solid</option><option value=dashed>Dashed</option><option value=dotted>Dotted</option><option value=double>Double</option></select></label>
+</div></details>
+<details id=imageTools class=tool-group hidden><summary>Image controls</summary>
+<label id=photoLabel for=photo>Image URL</label><input id=photo placeholder="https://…">
 <label id=uploadLabel>Replace image<input type=file id=upload accept="image/png,image/jpeg,image/webp"></label>
+<div class=tool-grid><label>Image fit<select id=imgFit><option value=cover>Cover</option><option value=contain>Contain</option><option value=fill>Stretch</option><option value=none>Original</option><option value=scale-down>Scale down</option></select></label>
+<label>Image position<select id=imgPosition><option value=center>Centre</option><option value=top>Top</option><option value=bottom>Bottom</option><option value=left>Left</option><option value=right>Right</option></select></label></div>
+</details>
+<div class=quick-presets><b>Quick styles</b><div class=preset-row>
+<button type=button id=presetCard>Soft card</button><button type=button id=presetPill>Rounded</button><button type=button id=presetShadow>Shadow</button><button type=button id=presetClear>Clear effects</button>
+</div></div>
 <button id=apply>Apply changes</button>
-<button id=parentBtn>Parent</button> <button id=up>↑ Move</button> <button id=down>↓ Move</button> <button id=duplicate>Duplicate</button> <button id=remove>Delete</button>
+<div class=action-row><button id=parentBtn>Parent</button><button id=up>↑ Move</button><button id=down>↓ Move</button><button id=duplicate>Duplicate</button><button id=remove>Delete</button></div>
 </div><hr><small>Add one page at a time. Start with the home page, then paste each extra page URL. All added pages stay together in this project.</small>
 <button id=project>Save editable project ↓</button>
 <label class=file>Resume project<input hidden type=file id=resume accept=".json"></label><hr>
@@ -95,6 +140,22 @@ function clearSelection(){
  $('panel').hidden=true
  $('pick').textContent='Select an element'
 }
+function matchesSelectionMode(el){
+ const mode=$('selectMode').value
+ if(mode==='any')return true
+ if(mode==='text')return el.matches('h1,h2,h3,h4,h5,h6,p,span,strong,b,em,i,small,button,a,label,li,blockquote,figcaption')||directText(el).trim().length>0
+ if(mode==='image')return el.tagName==='IMG'||frame.contentWindow.getComputedStyle(el).backgroundImage!=='none'
+ if(mode==='box')return el.matches('article,section,div,header,footer,nav,main,aside,figure,li,button,a')
+ return true
+}
+function resolveSelectionTarget(start){
+ const mode=$('selectMode').value
+ if(mode==='any')return start
+ if(mode==='text')return start.closest('h1,h2,h3,h4,h5,h6,p,span,strong,b,em,i,small,button,a,label,li,blockquote,figcaption')||(directText(start).trim()?start:null)
+ if(mode==='image')return start.closest('img')||(matchesSelectionMode(start)?start:null)
+ if(mode==='box')return start.closest('article,section,div,header,footer,nav,main,aside,figure,li,button,a')||start
+ return start
+}
 function directText(el){
  return [...el.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE).map(node=>node.nodeValue).join('').trim()
 }
@@ -107,34 +168,72 @@ function setDirectText(el,value){
    el.insertBefore(el.ownerDocument.createTextNode(value),el.firstChild)
  }
 }
+function numeric(value,fallback=0){
+ const parsed=parseFloat(value)
+ return Number.isFinite(parsed)?parsed:fallback
+}
+function colourHex(value){
+ const values=(String(value).match(/[0-9.]+/g)||[]).slice(0,3).map(Number)
+ if(values.length<3||values.some(v=>!Number.isFinite(v)))return '#000000'
+ return '#'+values.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('')
+}
+function optionValue(id,value,fallback=''){
+ const control=$(id),wanted=String(value)
+ control.value=[...control.options].some(option=>option.value===wanted)?wanted:fallback
+}
+function snapshotInspector(){
+ for(const field of document.querySelectorAll('aside input,aside textarea,aside select'))field.dataset.old=field.value
+}
 function selectElement(el){
  clearSelection()
  if(!el||el===frame.contentDocument.documentElement)return
  document.querySelector('aside').scrollTop=0
- $('family').value=''
  selected=el
  outline={value:el.style.getPropertyValue('outline'),priority:el.style.getPropertyPriority('outline')}
  el.style.setProperty('outline','2px solid #7953ff','important')
  $('panel').hidden=false
- $('pick').textContent=el.tagName.toLowerCase()
+ const className=typeof el.className==='string'?el.className.trim().split(' ').filter(Boolean).slice(0,2).join('.'):''
+ $('pick').textContent=el.tagName.toLowerCase()+(el.id?' · #'+el.id:className?' · .'+className:' · selected')
  const anchor=el.closest('a')
  $('linkLabel').hidden=$('link').hidden=!anchor
  $('link').value=anchor?.getAttribute('href')||''
- $('uploadLabel').hidden=el.tagName!=='IMG'
+ const isImage=el.tagName==='IMG'
+ $('imageTools').hidden=!isImage
+ $('photoLabel').hidden=$('photo').hidden=!isImage
+ $('uploadLabel').hidden=!isImage
  $('upload').value=''
  const style=frame.contentWindow.getComputedStyle(el)
- const face=style.fontFamily.split(',')[0].replace(/["']/g,'').trim()
- $('family').value=[...$('family').options].some(o=>o.value===face)?face:''
- const hex=s=>'#'+(s.match(/\d+/g)||["0","0","0"]).slice(0,3).map(x=>Number(x).toString(16).padStart(2,'0')).join('')
- $('copy').disabled=el.tagName==='IMG'
- $('copy').placeholder=el.children.length?'Edits text directly inside this element; nested elements stay intact.':'Edit this text'
- $('copy').value=$('copy').disabled?'Images do not contain editable text.':directText(el)
- $('ink').value=hex(style.color)
- $('paint').value=hex(style.backgroundColor)
- $('font').value=parseFloat(style.fontSize)
- $('photoLabel').hidden=$('photo').hidden=el.tagName!=='IMG'
- $('photo').value=el.src?.startsWith('data:')?'':(el.src||'')
- for(const field of document.querySelectorAll('aside input,textarea'))field.dataset.old=field.value
+ optionValue('family',style.fontFamily.split(',')[0].replace(/["']/g,'').trim())
+ $('copy').disabled=isImage
+ $('copy').placeholder=el.children.length?'Edits direct text in this element; nested items remain in place.':'Edit this text'
+ $('copy').value=isImage?'Images do not contain editable text.':directText(el)
+ $('ink').value=colourHex(style.color)
+ $('paint').value=colourHex(style.backgroundColor)
+ $('font').value=numeric(style.fontSize,16)
+ optionValue('weight',style.fontWeight)
+ optionValue('align',style.textAlign)
+ $('lineHeight').value=style.lineHeight==='normal'?1.4:numeric(style.lineHeight)/Math.max(1,numeric(style.fontSize,16))
+ $('letterSpacing').value=style.letterSpacing==='normal'?0:numeric(style.letterSpacing)
+ optionValue('decoration',style.textDecorationLine.split(' ')[0]||'')
+ optionValue('transform',style.textTransform,'')
+ $('opacity').value=Math.round(numeric(style.opacity,1)*100)
+ optionValue('blend',style.mixBlendMode,'normal')
+ optionValue('filter',style.filter,'none')
+ optionValue('shadow',style.boxShadow,'')
+ $('gradient').value=''
+ $('elemWidth').value=Math.round(numeric(style.width))
+ $('elemHeight').value=Math.round(numeric(style.height))
+ $('padding').value=Math.round(numeric(style.paddingTop))
+ $('margin').value=Math.round(numeric(style.marginTop))
+ $('radius').value=Math.round(numeric(style.borderTopLeftRadius))
+ $('borderWidth').value=Math.round(numeric(style.borderTopWidth))
+ $('borderColor').value=colourHex(style.borderTopColor)
+ optionValue('borderStyle',style.borderTopStyle,'')
+ optionValue('imgFit',style.objectFit,'cover')
+ const pos=style.objectPosition
+ optionValue('imgPosition',pos.includes('top')?'top':pos.includes('bottom')?'bottom':pos.includes('left')?'left':pos.includes('right')?'right':'center')
+ $('photo').value=isImage&&el.src?.startsWith('data:')?'':(isImage?el.src||'':'')
+ snapshotInspector()
  $('up').disabled=$('down').disabled=$('duplicate').disabled=$('remove').disabled=el===frame.contentDocument.body
 }
 function record(html){
@@ -159,7 +258,7 @@ frame.onload=()=>{
  enableEditing(doc)
  doc.addEventListener('keydown',handleEditorShortcut,true)
  doc.addEventListener('mouseover',e=>{if(!selected)$('pick').textContent='Select / '+e.target.tagName.toLowerCase()})
- doc.addEventListener('click',e=>{if(moving){e.preventDefault();e.stopImmediatePropagation();return}if(!editMode)return;e.preventDefault();e.stopPropagation();selectElement(e.target)},true)
+ doc.addEventListener('click',e=>{if(moving){e.preventDefault();e.stopImmediatePropagation();return}if(!editMode)return;e.preventDefault();e.stopPropagation();const target=resolveSelectionTarget(e.target);if(target)selectElement(target);else say('No item of that type here. Choose Any or try another target mode.')},true)
  for(const ev of ['auxclick','dragstart','submit'])doc.addEventListener(ev,e=>e.preventDefault(),true)
 }
 $('undo').onclick=()=>{index--;render()}
@@ -246,16 +345,32 @@ $('duplicate').onclick=()=>change(el=>el.after(el.cloneNode(true)))
 $('remove').onclick=()=>change(el=>el.remove())
 $('apply').onclick=()=>{
  const changed=id=>$(id).value!==$(id).dataset.old
- if(changed('photo')&&!/^https:\/\//i.test($('photo').value))return say('Use an HTTPS image address.')
+ const photo=$('photo').value.trim()
+ if(changed('photo')&&!photo.startsWith('https://'))return say('Use an HTTPS image address.')
  if(changed('link')&&!validLink($('link').value))return say('Use an HTTPS, relative, mailto or telephone link.')
+ const px=id=>numeric($(id).value)+'px'
  change(el=>{
-   if(changed('link'))el.closest('a').setAttribute('href',$('link').value)
+   const style=el.style
+   if(changed('link'))el.closest('a')?.setAttribute('href',$('link').value)
    if(changed('copy')&&!$('copy').disabled)setDirectText(el,$('copy').value)
-   if($('family').value)el.style.setProperty('font-family',$('family').value,'important')
-   if(changed('ink'))el.style.setProperty('color',$('ink').value,'important')
-   if(changed('paint'))el.style.setProperty('background-color',$('paint').value,'important')
-   if(changed('font'))el.style.setProperty('font-size',$('font').value+'px','important')
-   if(changed('photo'))replaceImage(el,$('photo').value)
+   const props=[['family','font-family'],['weight','font-weight'],['align','text-align'],['decoration','text-decoration-line'],['transform','text-transform'],['blend','mix-blend-mode'],['filter','filter'],['borderStyle','border-style'],['imgFit','object-fit'],['imgPosition','object-position']]
+   for(const [id,property] of props)if(changed(id)&&$(id).value)style.setProperty(property,$(id).value,'important')
+   if(changed('ink'))style.setProperty('color',$('ink').value,'important')
+   if(changed('paint'))style.setProperty('background-color',$('paint').value,'important')
+   if(changed('font'))style.setProperty('font-size',px('font'),'important')
+   if(changed('lineHeight'))style.setProperty('line-height',$('lineHeight').value,'important')
+   if(changed('letterSpacing'))style.setProperty('letter-spacing',px('letterSpacing'),'important')
+   if(changed('opacity'))style.setProperty('opacity',String(numeric($('opacity').value)/100),'important')
+   if(changed('shadow')&&$('shadow').value)style.setProperty('box-shadow',$('shadow').value,'important')
+   if(changed('gradient')&&$('gradient').value)style.setProperty('background-image',$('gradient').value==='none'?'none':$('gradient').value,'important')
+   if(changed('elemWidth'))style.setProperty('width',px('elemWidth'),'important')
+   if(changed('elemHeight'))style.setProperty('height',px('elemHeight'),'important')
+   if(changed('padding'))style.setProperty('padding',px('padding'),'important')
+   if(changed('margin'))style.setProperty('margin',px('margin'),'important')
+   if(changed('radius'))style.setProperty('border-radius',px('radius'),'important')
+   if(changed('borderWidth'))style.setProperty('border-width',px('borderWidth'),'important')
+   if(changed('borderColor'))style.setProperty('border-color',$('borderColor').value,'important')
+   if(changed('photo'))replaceImage(el,photo)
  })
 }
 $('save').onclick=()=>{
@@ -489,6 +604,16 @@ $('addImageFile').onchange=()=>{
  reader.onerror=()=>say('Could not read that image file.')
  reader.readAsDataURL(file)
 }
+function runQuickStyle(styles,message){
+ if(!selected||!editMode)return say('Select an element in Edit mode first.')
+ change(el=>{for(const [property,value] of Object.entries(styles))el.style.setProperty(property,value,'important')})
+ say(message+' Undo is available with Ctrl+Z.')
+ if(typeof stash==='function')stash()
+}
+$('presetCard').onclick=()=>runQuickStyle({'padding':'20px','border-radius':'16px','background-color':'#ffffff','box-shadow':'0 8px 24px rgba(0,0,0,.14)','border':'1px solid rgba(100,116,139,.18)'},'Soft card style applied.')
+$('presetPill').onclick=()=>runQuickStyle({'border-radius':'999px','padding':'12px 24px'},'Rounded style applied.')
+$('presetShadow').onclick=()=>runQuickStyle({'box-shadow':'0 10px 28px rgba(0,0,0,.2)'},'Shadow applied.')
+$('presetClear').onclick=()=>runQuickStyle({'box-shadow':'none','filter':'none','mix-blend-mode':'normal','opacity':'1','border-radius':'0'},'Visual effects cleared.')
 function replaceImage(el,url){
  el.removeAttribute('srcset')
  el.closest('picture')?.querySelectorAll('source').forEach(node=>node.remove())
@@ -599,7 +724,7 @@ function enableEditing(doc){
  function marqueeTarget(rect){
    const excluded=new Set(['SCRIPT','STYLE','META','LINK','BR','HR','WBR','NOSCRIPT'])
    const candidates=[...doc.body.querySelectorAll('*')].filter(el=>{
-     if(excluded.has(el.tagName)||el.closest('svg')&&el.tagName!=='SVG')return false
+     if(excluded.has(el.tagName)||el.closest('svg')&&el.tagName!=='SVG'||!matchesSelectionMode(el))return false
      const r=el.getBoundingClientRect()
      if(r.width<2||r.height<2)return false
      const visible=doc.defaultView.getComputedStyle(el)
@@ -615,7 +740,7 @@ function enableEditing(doc){
    if(candidates.length)return candidates[0]
    let best=null,bestArea=Infinity
    for(const el of doc.body.querySelectorAll('*')){
-     if(excluded.has(el.tagName))continue
+     if(excluded.has(el.tagName)||!matchesSelectionMode(el))continue
      const r=el.getBoundingClientRect()
      const overlapW=Math.max(0,Math.min(r.right,rect.right)-Math.max(r.left,rect.left))
      const overlapH=Math.max(0,Math.min(r.bottom,rect.bottom)-Math.max(r.top,rect.top))
