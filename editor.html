@@ -327,7 +327,7 @@ function scanPage(){
  const description=doc.querySelector('meta[name="description"]')
  const missingAlt=[...doc.images].filter(img=>!img.hasAttribute('alt'))
  const emptyLinks=[...doc.querySelectorAll('a[href]')].filter(a=>
-   !a.textContent.trim()&&!a.getAttribute('aria-label')&&!a.querySelector('img[alt],svg title'))
+   !a.textContent.trim()&&!a.getAttribute('aria-label')&&!a.querySelector('img[alt]:not([alt=""]),svg title'))
  const viewport=doc.querySelector('meta[name="viewport"]')
  const ctas=[...doc.querySelectorAll('a[href],button')].filter(el=>
    /contact|get in touch|request a quote|quote|book|call|enquir|email|shop|buy|start|learn more/i.test(el.textContent.trim())||
@@ -396,8 +396,12 @@ function reviewAction(action){
    return
  }
  if(action==='link'||action==='broken'){
-   const link=[...doc.querySelectorAll('a[href]')].find(a=>
-     action==='link'?(!a.textContent.trim()&&!a.getAttribute('aria-label')):a.getAttribute('href').startsWith('#')&&!doc.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))))
+   const link=[...doc.querySelectorAll('a[href]')].find(a=>{
+     if(action==='link')return !a.textContent.trim()&&!a.getAttribute('aria-label')
+     const href=a.getAttribute('href')
+     try{return href.startsWith('#')&&href.length>1&&!doc.getElementById(decodeURIComponent(href.slice(1)))}
+     catch{return true}
+   })
    if(link){selectElement(link);link.scrollIntoView({block:'center'});say('Review this link in the Inspector.')}
    return
  }
