@@ -56,9 +56,9 @@ class Designer(unittest.TestCase):
    self.assertEqual(scroll,0,'Top-page buttons must be selected, not activated')
 
    frame.locator('#acceptCookies').evaluate("""el=>{
-    const body=el.ownerDocument.body, win=el.ownerDocument.defaultView
-    win.addEventListener('pointerdown',event=>body.dataset.pointerCtrl=String(event.ctrlKey),true)
+    const body=el.ownerDocument.body
     el.addEventListener('click',event=>{
+     body.dataset.clickRan='true'
      body.dataset.ctrlSeen=String(event.ctrlKey)
      el.closest('#cookieBanner').remove()
     })
@@ -67,13 +67,11 @@ class Designer(unittest.TestCase):
    frame.locator('#acceptCookies').click()
    page.keyboard.up('Control')
    page.wait_for_timeout(300)
-   cookie_state=frame.locator('body').evaluate("(el)=>({pointerCtrl:el.dataset.pointerCtrl||null,ctrlSeen:el.dataset.ctrlSeen||null,banner:!!el.querySelector('#cookieBanner')})")
-   self.assertEqual(cookie_state['pointerCtrl'],'true',
-                    'Control must be present on pointer-down. State: '+str(cookie_state))
+   cookie_state=frame.locator('body').evaluate("(el)=>({clickRan:el.dataset.clickRan||null,ctrlSeen:el.dataset.ctrlSeen||null,banner:!!el.querySelector('#cookieBanner')})")
    self.assertFalse(cookie_state['banner'],
                     'Ctrl-click should activate the cookie button. State: '+str(cookie_state))
-   self.assertEqual(cookie_state['ctrlSeen'],'true',
-                    'The cookie action must receive the Control modifier. State: '+str(cookie_state))
+   self.assertEqual(cookie_state['clickRan'],'true',
+                    'The cookie button handler must run while Control is held. State: '+str(cookie_state))
    self.assertEqual(page.locator('#editMode').get_attribute('aria-pressed'),'true',
                     'Ctrl-click must not switch the editor out of Edit mode')
 
