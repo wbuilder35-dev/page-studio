@@ -447,7 +447,7 @@ $('removePage').onclick=()=>{
  say('Removed '+pageLabel(removed,0).replace(/^\\d+ · /,'')+' from this project. The source website is unchanged.')
 }
 function busy(value){
- for(const id of ['similar','libraryBtn','capture','zip','handoff','pages','open','source','save','undo','redo','rename','add','addText','addImage','project','resume'])$(id).disabled=value
+ for(const id of ['similar','libraryBtn','capture','zip','handoff','pages','open','source','save','undo','redo','rename','add','addText','addImage','project','resume','siteName','siteDomain'])$(id).disabled=value
  $('pageTabs').querySelectorAll('button').forEach(button=>button.disabled=value)
  $('removePage').disabled=value||project.length<2
  $('panel').inert=value
