@@ -36,6 +36,10 @@ class Designer(unittest.TestCase):
    self.assertEqual(scroll,0,'Edit mode must not follow in-page navigation')
    self.assertTrue(page.locator('#panel').is_visible())
    self.assertIn('#jump',page.locator('#pick').inner_text())
+   frame.locator('#topButton').click()
+   self.assertIn('#topButton',page.locator('#pick').inner_text())
+   scroll=frame.locator('body').evaluate('(el)=>el.ownerDocument.defaultView.scrollY')
+   self.assertEqual(scroll,0,'Top-page buttons must be selected, not activated')
    page.click('#editMode')
    frame.locator('#jump').click()
    page.wait_for_function("""() =>
