@@ -223,7 +223,7 @@ function selectElement(el){
  $('upload').value=''
  optionValue('family',style.fontFamily.split(',')[0].replace(/["']/g,'').trim())
  $('copy').disabled=isImage
- $('copy').placeholder=el.children.length?'Edits direct text in this element; nested items remain in place.':'Edit this text'
+ $('copy').placeholder=el.children.length?'Edits text inside this element, including nested spans.':'Edit this text'
  $('copy').value=isImage?'Images do not contain editable text.':editableText(el)
  $('ink').value=colourHex(style.color)
  $('paint').value=colourHex(style.backgroundColor)
@@ -740,7 +740,12 @@ function enableEditing(doc){
      const parts=current&&current!=='none'?current.trim().split(/\s+/).map(parseFloat):[]
      const startX=Number.isFinite(parts[0])?parts[0]:0
      const startY=Number.isFinite(parts[1])?parts[1]:0
-     drag={el,startX,startY,x:e.clientX,y:e.clientY,moved:false,cursor:el.style.cursor,userSelect:doc.body.style.userSelect}
+     const display=doc.defaultView.getComputedStyle(el).display
+     const inlineLayout=display==='inline'||display==='contents'
+     const originalDisplay=el.style.getPropertyValue('display')
+     const displayPriority=el.style.getPropertyPriority('display')
+     if(inlineLayout)el.style.setProperty('display','inline-block','important')
+     drag={el,startX,startY,x:e.clientX,y:e.clientY,moved:false,cursor:el.style.cursor,userSelect:doc.body.style.userSelect,inlineLayout,originalDisplay,displayPriority}
      doc.body.style.userSelect='none'
      el.style.cursor='grabbing'
      try{el.setPointerCapture(e.pointerId)}catch{}
@@ -804,10 +809,14 @@ function enableEditing(doc){
  }
  function finishDrag(){
    if(!drag)return
-   const {el,moved,cursor,userSelect}=drag
+   const {el,moved,cursor,userSelect,inlineLayout,originalDisplay,displayPriority}=drag
    drag=null
    el.style.cursor=cursor
    doc.body.style.userSelect=userSelect
+   if(inlineLayout&&!moved){
+     if(originalDisplay)el.style.setProperty('display',originalDisplay,displayPriority)
+     else el.style.removeProperty('display')
+   }
    suppress=true
    if(moved){
      clearSelection()
