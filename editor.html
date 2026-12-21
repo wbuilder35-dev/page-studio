@@ -18,29 +18,37 @@ iframe{border-radius:5px}section{padding:0 14px}#render{width:auto}header label{
 dialog{width:80%;background:#152333;color:white;border:1px solid #425064;border-radius:10px}
 dialog::backdrop{background:#08101acc}
 @media(max-width:1080px){header,nav{height:auto;flex-wrap:wrap}main{height:76vh}strong{font-size:15px}}
+aside{width:300px;padding:16px}aside b{font:600 11px monospace;letter-spacing:1.5px;color:#84a6bc}
+aside label{margin:9px 0 4px;font-size:12px}aside button{margin-top:7px;padding:8px}
+aside input[type=color]{height:31px;padding:2px;cursor:pointer}
+hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
+#pick{margin:5px 0;font:13px monospace}#panel:not([hidden]){display:block}
+#apply{position:sticky;bottom:0;z-index:1}
+#swatches{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}#font{height:31px}
+#copy{height:69px}#remove{color:#ffb6b6}aside label[hidden]{display:none}
 </style>
 <header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Import site</button><button hidden id=stop>Stop</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export ZIP ↓</button></header>
 <nav><button id=undo>Undo</button><button id=redo>Redo</button><button id=source>HTML</button><button id=save>Save HTML</button><span id=status role=status>Click any element to start editing the example.</span><select id=size aria-label="Preview width"><option value="100%">Desktop</option><option value="768px">Tablet</option><option value="390px">Mobile</option></select></nav>
 <main><section><iframe title="Page preview" sandbox="allow-same-origin"></iframe></section>
 <aside><b>SITE / PAGES</b>
-<label>Page limit · 1 for a single page<input type=number id=limit min=1 max=500 value=50></label>
 <select style="width:100%" id=pages aria-label="Active page"><option>Example</option></select>
-<button id=project>Save project</button>
-<label class=file>Resume project<input hidden type=file id=resume accept=".json"></label><hr>
-<label for=titleField>Page title</label><input id=titleField>
-<button id=rename>Set title</button> <button id=add>Add section</button>
 <hr><b>INSPECTOR</b><p id=pick>Select an element</p>
 <div id=panel hidden>
 <label for=copy>Text</label><textarea rows=4 id=copy></textarea>
-<label for=ink>Text colour</label><input type=color id=ink>
-<label for=paint>Background</label><input type=color id=paint>
-<label for=font>Font size (px)</label><input type=number min=1 max=500 id=font>
+<div id=swatches><div><label for=ink>Text colour</label><input type=color id=ink>
+</div><div><label for=paint>Background</label><input type=color id=paint>
+</div><div><label for=font>Size (px)</label><input type=number min=1 max=500 id=font></div></div>
 <label for=photo id=photoLabel>Image URL</label><input id=photo>
 <label id=linkLabel for=link>Link destination</label><input id=link>
 <label id=uploadLabel>Replace image<input type=file id=upload accept="image/png,image/jpeg,image/webp"></label>
 <button id=apply>Apply changes</button>
 <button id=parentBtn>Parent</button> <button id=up>↑ Move</button> <button id=down>↓ Move</button> <button id=duplicate>Duplicate</button> <button id=remove>Delete</button>
-</div><p>Import public HTTPS pages you own or have permission to copy. Use Parent to select a whole block before moving it.</p>
+</div><hr><label>Page limit · 1 for a single page<input type=number id=limit min=1 max=500 value=50></label>
+<button id=project>Save project</button>
+<label class=file>Resume project<input hidden type=file id=resume accept=".json"></label><hr>
+<label for=titleField>Page title</label><input id=titleField>
+<button id=rename>Set title</button> <button id=add>Add section</button>
+<p>Import public HTTPS pages you own or have permission to copy. Use Parent to select a whole block before moving it.</p>
 <small>Save project to resume all pages. ZIP includes all imported pages and downloads assets. Switching pages resets undo. Check links before publishing.</small></aside></main>
 <dialog id=modal><h2>HTML source</h2><p>Scripts, forms and embeds are disabled. Only open your own trusted HTML.</p><textarea id=code></textarea><button id=cancel>Cancel</button> <button id=commit>Apply HTML</button></dialog>
 <script>
@@ -59,6 +67,7 @@ function clearSelection(){
 function selectElement(el){
  clearSelection()
  if(!el||el===frame.contentDocument.documentElement)return
+ document.querySelector('aside').scrollTop=0
  selected=el
  outline=el.getAttribute('style')
  el.style.setProperty('outline','2px solid #7953ff','important')
@@ -128,7 +137,7 @@ $('apply').onclick=()=>{
    if(changed('ink'))el.style.setProperty('color',$('ink').value,'important')
    if(changed('paint'))el.style.setProperty('background-color',$('paint').value,'important')
    if(changed('font'))el.style.setProperty('font-size',$('font').value+'px','important')
-   if(changed('photo'))el.src=$('photo').value
+   if(changed('photo'))replaceImage(el,$('photo').value)
  })
 }
 $('save').onclick=()=>{
@@ -256,16 +265,21 @@ $('add').onclick=()=>change(()=>{
  doc.body.insertAdjacentHTML('beforeend','<section style="padding:6vw;background:#f0f5fa;color:#132237"><h2>New section</h2><p>Click to edit this text.</p><a href="#contact">Get in touch</a></section>')
  doc.body.lastElementChild.scrollIntoView()
 })
+function replaceImage(el,url){
+ el.removeAttribute('srcset')
+ el.closest('picture')?.querySelectorAll('source').forEach(node=>node.remove())
+ el.src=url
+}
 $('upload').onchange=()=>{
  const file=$('upload').files[0],target=selected
  if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5000000)return say('Choose PNG, JPEG or WebP up to 5 MB.')
  const reader=new FileReader()
- reader.onload=()=>{if(selected===target)change(el=>el.src=reader.result)}
+ reader.onload=()=>{if(selected===target)change(el=>replaceImage(el,reader.result))}
  reader.readAsDataURL(file)
 }
 function clean(raw){
  const doc=new DOMParser().parseFromString(raw,'text/html')
- doc.querySelectorAll('script,base,meta,iframe,object,embed,template,input,textarea,select,source,link:not([rel="stylesheet"])').forEach(e=>e.remove())
+ doc.querySelectorAll('script,base,meta,iframe,object,embed,template,input,textarea,select,link:not([rel="stylesheet"])').forEach(e=>e.remove())
  doc.querySelectorAll('form').forEach(e=>e.replaceWith(...e.childNodes))
  for(const e of doc.querySelectorAll('*')){
    for(const attr of [...e.attributes]){
@@ -292,6 +306,6 @@ record(`<html><body style="margin:0;background:#f5f1e8;color:#153c35;font:16px s
 <b>FIELD / STUDIO</b><hr style="margin:32px 0 12vh">
 <p>Independent landscape design • London</p>
 <h1 style="font:normal 10vw/.95 Georgia;margin:30px 0">Room to grow.</h1>
-<p>Quiet gardens for busy lives.</p><button style="background:#153c35;color:white;padding:18px 28px;border:0;border-radius:50px">Explore our work ↗</button></body></html>`)
+<p>Quiet gardens for busy lives.</p><button style="background:#153c35;color:white;padding:18px 28px;border:0;border-radius:50px">Explore our work →</button></body></html>`)
 render()
 </script>
