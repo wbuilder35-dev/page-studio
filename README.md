@@ -31,11 +31,11 @@ If the browser does not open automatically, copy the local URL printed in the te
 1. Use the prominent **+ Add page** tab at the end of the page tabs. Choose **Import an existing page** to enter an authorised public HTTPS URL, or **Create a blank page** to start a new editable page without importing a website.
 2. The new page opens automatically and appears as its own tab above the preview. Click the tabs to switch between Home, About, Contact and other pages. The first page in the project is labelled **Home**.
 3. You can also paste a URL into the top URL field and choose **Import URL**. If you click **Import URL** without entering a URL, Page Studio opens the add-page chooser instead of silently doing nothing.
-3. Enter a project name and, optionally, your intended domain under **Site settings & domain**. The domain is used in export metadata; it is not registered or connected automatically.
+4. Enter a project name and, optionally, your intended domain under **Site settings & domain**. The domain is used in export metadata; it is not registered or connected automatically.
 
 ## Edit the design
 
-- **Edit mode**: select items without activating their links or buttons.
+- **Edit mode**: locks the website preview. Clicking a link, navigation item or button selects it for editing; it does not navigate, submit or scroll the page. Keyboard activation is also blocked.
 - **Target**: choose Any, Text, Image or Box to focus selection on that type of item.
 - Click an item to select it. Drag a rectangle around a smaller item to select the smallest box that fits the area. A wider rectangle can select its containing group.
 - **Drag mode**: drag an element to reposition it. You can target text, images and nested items, even after selecting a parent container.
