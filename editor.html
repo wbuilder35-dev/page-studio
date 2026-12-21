@@ -763,6 +763,7 @@ function renderPageTabs(){
    return tab
  })
  const add=document.createElement('button')
+ add.id='addPageTab'
  add.type='button'
  add.className='add-page-tab'
  add.textContent='+ Add page'
@@ -808,7 +809,6 @@ function openAddPageDialog(){
    else $('blankPageName').focus()
  }
 }
-$('addPageTab').onclick=openAddPageDialog
 $('closeAddPage').onclick=()=>$('addPageDialog').close()
 $('confirmImportPage').onclick=()=>{
  const value=$('addPageUrl').value.trim()
@@ -1400,6 +1400,7 @@ record(`<html><body style="margin:0;background:#f5f1e8;color:#153c35;font:16px s
 <p>Independent landscape design • London</p>
 <h1 style="font:normal 10vw/.95 Georgia;margin:30px 0">Room to grow.</h1>
 <p>Quiet gardens for busy lives.</p><button style="background:#153c35;color:white;padding:18px 28px;border:0;border-radius:50px">Explore our work →</button></body></html>`)
+renderPageTabs()
 render()
 checkAutosave()
 </script>
