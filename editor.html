@@ -41,6 +41,12 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 #apply{position:sticky;bottom:0;z-index:1}
 #swatches{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}#font{height:31px}
 #copy{height:69px}#remove{color:#ffb6b6}aside label[hidden]{display:none}
+#reviewResults{margin-top:8px}
+.review-item{padding:9px 2px;border-top:1px solid #314459}
+.review-item strong{display:block;font-size:12px;margin:0;color:#dce9f4}
+.review-item small{display:block;margin:4px 0;color:#aabbd0;font-size:11px}
+.review-item button{margin:2px 0 0;padding:6px 9px;font-size:11px}
+.review-tag{font:600 10px monospace;letter-spacing:.7px;color:#64ecd4}
 #similar,#libraryBtn,#generate{background:#b5a3ff;color:#100f29;border:0;font-weight:650}
 #mode[aria-pressed=true],#editMode[aria-pressed=true]{background:#64ecd4;color:#0b2032}#family{width:100%}
 #library{width:min(860px,94vw);padding:24px}#library input{width:100%}
@@ -308,7 +314,148 @@ frame.onload=()=>{
  doc.addEventListener('mouseover',e=>{if(!selected)$('pick').textContent='Select / '+e.target.tagName.toLowerCase()})
  doc.addEventListener('click',e=>{if(moving){e.preventDefault();e.stopImmediatePropagation();return}if(!editMode)return;e.preventDefault();e.stopPropagation();const target=resolveSelectionTarget(e.target);if(target)selectElement(target);else say('No item of that type here. Choose Any or try another target mode.')},true)
  for(const ev of ['auxclick','dragstart','submit'])doc.addEventListener(ev,e=>e.preventDefault(),true)
+ scanPage()
 }
+function scanPage(){
+ const doc=frame.contentDocument
+ if(!doc||!doc.body)return
+ const issues=[]
+ const add=(level,title,detail,action='',button='')=>issues.push({level,title,detail,action,button})
+ const title=(doc.title||'').trim()
+ const h1=[...doc.querySelectorAll('h1')].filter(el=>el.textContent.trim())
+ const paragraphs=[...doc.querySelectorAll('main p,article p,section p,body p')].filter(el=>el.textContent.trim())
+ const description=doc.querySelector('meta[name="description"]')
+ const missingAlt=[...doc.images].filter(img=>!img.hasAttribute('alt'))
+ const emptyLinks=[...doc.querySelectorAll('a[href]')].filter(a=>
+   !a.textContent.trim()&&!a.getAttribute('aria-label')&&!a.querySelector('img[alt],svg title'))
+ const viewport=doc.querySelector('meta[name="viewport"]')
+ const ctas=[...doc.querySelectorAll('a[href],button')].filter(el=>
+   /contact|get in touch|request a quote|quote|book|call|enquir|email|shop|buy|start|learn more/i.test(el.textContent.trim())||
+   /^(mailto:|tel:)/i.test(el.getAttribute('href')||''))
+ const brokenAnchors=[...doc.querySelectorAll('a[href^="#"]')].filter(a=>{
+   const id=a.getAttribute('href').slice(1)
+   try{return id&&!doc.getElementById(decodeURIComponent(id))}catch{return true}
+ })
+ if(!title)add('Fix','Page title is missing','A clear title helps people recognise the page in browser tabs and search results.','title','Create from heading')
+ else if(title.length>60)add('Review','Page title is quite long','It is '+title.length+' characters. Consider a shorter title that keeps the main subject near the start.','title','Shorten title')
+ if(!description)add('Fix','Search description is missing','Add a short summary so search and sharing previews can explain this page.','description','Create from page text')
+ else if((description.content||'').trim().length<55)add('Review','Search description is very short','Consider a fuller, specific summary of what visitors will find on this page.')
+ else if((description.content||'').trim().length>170)add('Review','Search description may be too long','Consider editing it to a concise summary of around 150–160 characters.')
+ if(!h1.length)add('Fix','There is no main page heading','A clear main heading helps visitors understand the page quickly.','heading','Create from title')
+ else if(h1.length>1)add('Review','There are multiple main headings',h1.length+' H1 headings were found. Usually one clear H1 gives the page a stronger structure.','headings','Use one H1')
+ if(missingAlt.length)add('Fix',missingAlt.length+' image'+(missingAlt.length===1?'':'s')+' need a description','Add meaningful alt text to images that convey information. Decorative images can intentionally keep empty alt text.','alt','Review first image')
+ if(!viewport)add('Fix','Mobile viewport setting is missing','Add the standard viewport setting so the page scales correctly on phones.','viewport','Add mobile setting')
+ if(!ctas.length)add('Tip','No obvious next step was found','Consider adding one clear action, such as Contact, Request a quote or Book now, where it suits the page.')
+ if(emptyLinks.length)add('Fix',emptyLinks.length+' link'+(emptyLinks.length===1?' has':'s have')+' no accessible name','Give icon-only links a short aria-label so screen-reader users know their purpose.','link','Review first link')
+ if(brokenAnchors.length)add('Review',brokenAnchors.length+' in-page link'+(brokenAnchors.length===1?' points':'s point')+' to missing sections','Check these links or add matching section IDs.','broken','Review first link')
+ const host=$('reviewResults')
+ host.replaceChildren()
+ $('reviewCount').textContent=issues.length?issues.length+' suggestions':'Looks good'
+ if(!issues.length){
+   const note=document.createElement('small')
+   note.textContent='No common issues found. Still preview the page and check its content before publishing.'
+   host.append(note)
+   return
+ }
+ for(const issue of issues){
+   const card=document.createElement('div')
+   card.className='review-item'
+   const tag=document.createElement('span')
+   tag.className='review-tag'
+   tag.textContent=issue.level.toUpperCase()
+   const heading=document.createElement('strong')
+   heading.textContent=issue.title
+   const detail=document.createElement('small')
+   detail.textContent=issue.detail
+   card.append(tag,heading,detail)
+   if(issue.action){
+     const button=document.createElement('button')
+     button.type='button'
+     button.textContent=issue.button||'Review'
+     button.dataset.reviewAction=issue.action
+     card.append(button)
+   }
+   host.append(card)
+ }
+}
+function reviewMutation(mutator,message){
+ const doc=frame.contentDocument,previous=selected
+ if(previous)clearSelection()
+ mutator(doc)
+ record(doc.documentElement.outerHTML)
+ if(previous&&previous.isConnected)selectElement(previous)
+ stash()
+ scanPage()
+ say(message+' Undo is available with Ctrl+Z.')
+}
+function reviewAction(action){
+ const doc=frame.contentDocument
+ if(action==='alt'){
+   const image=[...doc.images].find(item=>!item.hasAttribute('alt'))
+   if(image){selectElement(image);image.scrollIntoView({block:'center'});say('Add a useful description in Image controls, then apply the change.')}
+   return
+ }
+ if(action==='link'||action==='broken'){
+   const link=[...doc.querySelectorAll('a[href]')].find(a=>
+     action==='link'?(!a.textContent.trim()&&!a.getAttribute('aria-label')):a.getAttribute('href').startsWith('#')&&!doc.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))))
+   if(link){selectElement(link);link.scrollIntoView({block:'center'});say('Review this link in the Inspector.')}
+   return
+ }
+ if(action==='title'){
+   const heading=doc.querySelector('h1,h2,h3')
+   const source=heading?.textContent.trim()||doc.title.trim()
+   if(!source)return say('Add a page heading before creating a title.')
+   reviewMutation(d=>{d.title=source.slice(0,60)},'Page title updated.')
+   return
+ }
+ if(action==='description'){
+   const paragraph=[...doc.querySelectorAll('main p,article p,section p,body p')].find(p=>p.textContent.trim())
+   const source=(paragraph?.textContent||doc.querySelector('h1')?.textContent||'').replace(/\s+/g,' ').trim()
+   if(!source)return say('Add a short introductory paragraph before creating a description.')
+   reviewMutation(d=>{
+     let meta=d.querySelector('meta[name="description"]')
+     if(!meta){meta=d.createElement('meta');meta.setAttribute('name','description');d.head.append(meta)}
+     meta.setAttribute('content',source.slice(0,157).replace(/[.,;:!?\s]+$/,'')+'…')
+   },'Search description created. Check that it accurately describes the page.')
+   return
+ }
+ if(action==='heading'){
+   const source=doc.title.trim()
+   if(!source)return say('Set the page title before creating a main heading.')
+   reviewMutation(d=>{
+     const heading=d.createElement('h1')
+     heading.textContent=source
+     d.body.insertBefore(heading,d.body.firstChild)
+   },'Main heading added. Adjust its text and styling to suit the design.')
+   return
+ }
+ if(action==='headings'){
+   reviewMutation(d=>{
+     const items=[...d.querySelectorAll('h1')].slice(1)
+     for(const old of items){
+       const next=d.createElement('h2')
+       for(const attr of [...old.attributes])next.setAttribute(attr.name,attr.value)
+       while(old.firstChild)next.append(old.firstChild)
+       old.replaceWith(next)
+     }
+   },'Extra H1 headings changed to H2. Check the visual hierarchy.')
+   return
+ }
+ if(action==='viewport'){
+   reviewMutation(d=>{
+     const meta=d.createElement('meta')
+     meta.setAttribute('name','viewport')
+     meta.setAttribute('content','width=device-width, initial-scale=1')
+     d.head.append(meta)
+   },'Mobile viewport setting added.')
+ }
+}
+$('scanPage').onclick=scanPage
+$('reviewResults').addEventListener('click',e=>{
+ const button=e.target.closest('button[data-review-action]')
+ if(button)reviewAction(button.dataset.reviewAction)
+})
+
 $('undo').onclick=()=>{index--;render()}
 $('redo').onclick=()=>{index++;render()}
 $('size').onchange=e=>frame.style.width=e.target.value
@@ -319,6 +466,8 @@ function change(fn){
  fn(el)
  record(frame.contentDocument.documentElement.outerHTML)
  if(el?.isConnected)selectElement(el)
+ stash()
+ scanPage()
  say('Updated locally. Export to keep your changes.')
 }
 let copiedElement=null
