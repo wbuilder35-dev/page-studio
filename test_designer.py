@@ -68,6 +68,8 @@ class Designer(unittest.TestCase):
    page.keyboard.up('Control')
    page.wait_for_timeout(300)
    cookie_state=frame.locator('body').evaluate("(el)=>({pointerCtrl:el.dataset.pointerCtrl||null,ctrlSeen:el.dataset.ctrlSeen||null,banner:!!el.querySelector('#cookieBanner')})")
+   self.assertEqual(cookie_state['pointerCtrl'],'true',
+                    'Control must be present on pointer-down. State: '+str(cookie_state))
    self.assertFalse(cookie_state['banner'],
                     'Ctrl-click should activate the cookie button. State: '+str(cookie_state))
    self.assertEqual(cookie_state['ctrlSeen'],'true',
