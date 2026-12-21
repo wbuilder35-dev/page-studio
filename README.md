@@ -37,12 +37,14 @@ If the browser does not open automatically, copy the local URL printed in the te
 - **Edit mode**: select items without activating their links or buttons.
 - **Target**: choose Any, Text, Image or Box to focus selection on that type of item.
 - Click an item to select it. Drag a rectangle around a smaller item to select the smallest box that fits the area. A wider rectangle can select its containing group.
-- **Drag mode**: grab the selected box and move it freely. Turn Drag mode off when you finish.
+- **Drag mode**: drag an element to reposition it. You can target text, images and nested items, even after selecting a parent container.
 - **Preview mode**: use the page normally to test links and buttons.
 
-The Inspector is grouped into Content, Typography, Colours & blending, Size/corners/spacing and Image controls. It supports text and links, font family and size, weight, alignment, line height, letter spacing, text case, text and background colours, opacity, blend mode, visual filters, gradients, shadows, width, height, padding, margin, borders, rounded corners, image replacement, image fit and image position. Quick styles include Soft card, Rounded, Shadow and Clear effects.
+The Inspector is grouped into Content, Typography, Colours & blending, Size/corners/spacing and Image controls. It supports text and links, font family and size, weight, alignment, line height, letter spacing, text case, text and background colours, opacity, blend mode, visual filters, gradients, shadows, width, height, padding, margin, borders, rounded corners, image replacement, image fit, image position and image alternative text. Quick styles include Soft card, Rounded, Shadow and Clear effects. Press **Ctrl+Enter** while editing the Content text box to apply your changes.
 
-Use **Add text**, **Add image** or **Add section** to insert new content. Uploaded images can be PNG, JPEG or WebP up to 5 MB. Text edits preserve nested elements. Select a box and use the Inspector or the keyboard shortcuts below.
+**Smart suggestions** reviews the current page for common quality issues: missing/long page titles, missing search descriptions, heading structure, missing image descriptions, mobile viewport settings, unclear calls to action, inaccessible links and broken in-page links. Where safe, it offers one-click fixes and sends each change to Undo history. This check runs locally in your browser and does not use an AI API, account, API key or paid service. It is a guided quality check, not a generative AI writer, and its suggestions should be reviewed before publishing.
+
+Use **Add text**, **Add image** or **Add section** to insert new content. Uploaded images can be PNG, JPEG or WebP up to 5 MB. Add meaningful alt text to informative images; leave it empty only for decorative images. Text edits retain the surrounding nested markup. The editor adapts to narrower screens, although a desktop or laptop gives the most room for editing. Select an item and use the Inspector or the keyboard shortcuts below.
 
 | Shortcut | Action |
 |---|---|
