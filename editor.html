@@ -76,8 +76,8 @@ const say=s=>$('status').textContent=s
 let selected, historyList=[], index=-1, outline
 function clearSelection(){
  if(selected){
-   if(outline===null)selected.removeAttribute('style')
-   else selected.setAttribute('style',outline)
+   if(outline?.value)selected.style.setProperty('outline',outline.value,outline.priority)
+   else selected.style.removeProperty('outline')
  }
  selected=null
  $('panel').hidden=true
@@ -101,7 +101,7 @@ function selectElement(el){
  document.querySelector('aside').scrollTop=0
  $('family').value=''
  selected=el
- outline=el.getAttribute('style')
+ outline={value:el.style.getPropertyValue('outline'),priority:el.style.getPropertyPriority('outline')}
  el.style.setProperty('outline','2px solid #7953ff','important')
  $('panel').hidden=false
  $('pick').textContent=el.tagName.toLowerCase()
@@ -146,7 +146,7 @@ frame.onload=()=>{
  $('titleField').value=doc.title
  enableEditing(doc)
  doc.addEventListener('mouseover',e=>{if(!selected)$('pick').textContent='Select / '+e.target.tagName.toLowerCase()})
- doc.addEventListener('click',e=>{if(!editMode)return;e.preventDefault();e.stopPropagation();selectElement(e.target)},true)
+ doc.addEventListener('click',e=>{if(moving){e.preventDefault();e.stopImmediatePropagation();return}if(!editMode)return;e.preventDefault();e.stopPropagation();selectElement(e.target)},true)
  for(const ev of ['auxclick','dragstart','submit'])doc.addEventListener(ev,e=>e.preventDefault(),true)
 }
 $('undo').onclick=()=>{index--;render()}
@@ -404,7 +404,7 @@ $('editMode').onclick=()=>{
 $('mode').onclick=()=>{
  moving=!moving
  $('mode').setAttribute('aria-pressed',String(moving))
- say(moving?'Drag an item onto a sibling to reorder. Select Parent first for a whole block.':'Double-click text to edit. Enter saves, Escape cancels.')
+ say(moving?'Drag any box freely around the page. Its new position is saved with the page.':'Drag mode off. Switch it on to move boxes freely.')
 }
 function enableEditing(doc){
  let drag=null, suppress=false
@@ -433,44 +433,44 @@ function enableEditing(doc){
  doc.addEventListener('pointerdown',e=>{
    suppress=false
    if(!moving||e.button!==0)return
-   let el=selected?.contains(e.target)&&selected!==doc.body?selected:e.target
-   if(el===e.target&&el!==selected&&el.closest('article,li'))el=el.closest('article,li')
-   if(!doc.body.contains(el)||el===doc.body)return
+   const preferred=selected?.contains(e.target)&&selected!==doc.body?selected:null
+   const el=preferred||e.target.closest('article,section,div,header,footer,nav,main,aside,figure,li,button,a,img')||e.target
+   if(!doc.body.contains(el)||el===doc.body||el===doc.documentElement)return
    e.preventDefault()
+   e.stopPropagation()
    selectElement(el)
-   el.setPointerCapture(e.pointerId)
-   drag={el,x:e.clientX,y:e.clientY}
+   const current=doc.defaultView.getComputedStyle(el).translate
+   const parts=current&&current!=='none'?current.trim().split(/\s+/).map(parseFloat):[]
+   const startX=Number.isFinite(parts[0])?parts[0]:0
+   const startY=Number.isFinite(parts[1])?parts[1]:0
+   drag={el,startX,startY,x:e.clientX,y:e.clientY,moved:false,cursor:el.style.cursor}
+   el.style.cursor='grabbing'
+   try{el.setPointerCapture(e.pointerId)}catch{}
  },true)
- function unmark(){
-   if(drag?.mark)drag.mark.remove()
-   if(drag)drag.target=null
+ function finishDrag(){
+   if(!drag)return
+   const {el,moved,cursor}=drag
+   drag=null
+   el.style.cursor=cursor
+   suppress=true
+   if(moved){
+     clearSelection()
+     record(doc.documentElement.outerHTML)
+     selectElement(el)
+     say('Box moved freely. Undo restores its previous position.')
+     if(typeof stash==='function')stash()
+   }
  }
  doc.addEventListener('pointermove',e=>{
-   if(!drag||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return
-   unmark()
-   const el=drag.el
-   let target=doc.elementFromPoint(e.clientX,e.clientY)
-   while(target&&target.parentElement!==el.parentElement)target=target.parentElement
-   if(!target||target===el)return
-   drag.target=target
-   const rect=target.getBoundingClientRect()
-   const mark=drag.mark=doc.createElement('div')
-   mark.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;border:3px dashed #05b9a7;box-sizing:border-box'
-   for(const k of ['left','top','width','height'])mark.style[k]=rect[k]+'px'
-   doc.body.append(mark)
- },true)
- doc.addEventListener('pointercancel',()=>{unmark();drag=null})
- doc.addEventListener('pointerup',()=>{
    if(!drag)return
-   const {el,target}=drag
-   unmark()
-   drag=null
-   suppress=true
-   if(target){
-     change(()=>el.compareDocumentPosition(target)&4?target.after(el):target.before(el))
-     say('Moved. Undo restores the previous order.')
-   }else say('Select Parent for larger blocks. Drop onto another item in the same container.')
+   const dx=e.clientX-drag.x, dy=e.clientY-drag.y
+   if(!drag.moved&&Math.hypot(dx,dy)<3)return
+   drag.moved=true
+   e.preventDefault()
+   drag.el.style.translate=(drag.startX+dx)+'px '+(drag.startY+dy)+'px'
  },true)
+ doc.addEventListener('pointercancel',finishDrag,true)
+ doc.addEventListener('pointerup',finishDrag,true)
 }
 function sample(doc,name){
  const style=el=>doc.defaultView.getComputedStyle(el)
