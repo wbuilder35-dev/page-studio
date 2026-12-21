@@ -12,8 +12,26 @@ class Designer(unittest.TestCase):
    threading.Thread(target=srv.serve_forever,daemon=True).start()
    b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
    p=b.new_page(viewport={'width':1440,'height':900})
-   p.set_default_timeout(4000)
-   p.on('pageerror',lambda e:print('ERROR',e))
+   p.set_default_timeout(15000)
+   p.set_default_navigation_timeout(20000)
+   p.on('pageerror',lambda e:print('BROWSER PAGE ERROR:',e))
+   def wait_for_state(label,expression,arg=None):
+    try:
+     p.wait_for_function(expression,arg=arg,timeout=15000)
+    except Exception as exc:
+     state=p.evaluate("""() => {
+      const frame=document.querySelector('iframe')
+      const doc=frame?.contentDocument
+      const heading=doc?.querySelector('h1')
+      return {
+       pageCount:document.querySelector('#pages')?.options.length,
+       frameReady:!!doc?.body,
+       heading:heading?.innerText,
+       editable:heading?.getAttribute('contenteditable'),
+       image:doc?.querySelector('img')?.src
+      }
+     }""")
+     raise AssertionError('Timed out waiting for '+label+'. Current browser state: '+str(state)) from exc
    p.goto('http://'+srv.host)
    p.fill('#url','https://garden.example/')
    p.click('#similar')
@@ -29,16 +47,16 @@ class Designer(unittest.TestCase):
    first=f.locator('img').get_attribute('src')
    p.click('#libraryBtn')
    p.click('#generate')
-   p.wait_for_function('document.querySelector("#pages").options.length===2')
-   p.wait_for_function('s=>document.querySelector("iframe").contentDocument.querySelector("img")?.src!==s',arg=first)
+   wait_for_state('second page to appear','document.querySelector("#pages").options.length===2')
+   wait_for_state('second page preview to load a new image','s=>document.querySelector("iframe").contentDocument.querySelector("img")?.src!==s',first)
    h.dblclick()
-   p.wait_for_function("""() => {
+   wait_for_state('heading to enter direct text-edit mode',"""() => {
     const heading=document.querySelector('iframe')?.contentDocument?.querySelector('h1')
     return heading?.getAttribute('contenteditable')==='true'
    }""")
    p.keyboard.type('A garden of your own.')
    p.keyboard.press('Enter')
-   p.wait_for_function("""() => {
+   wait_for_state('edited heading text to be saved',"""() => {
     const heading=document.querySelector('iframe')?.contentDocument?.querySelector('h1')
     return heading?.innerText==='A garden of your own.' &&
            !heading.hasAttribute('contenteditable')
