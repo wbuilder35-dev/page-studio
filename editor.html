@@ -143,7 +143,7 @@ function clearSelection(){
 function matchesSelectionMode(el){
  const mode=$('selectMode').value
  if(mode==='any')return true
- if(mode==='text')return el.matches('h1,h2,h3,h4,h5,h6,p,span,strong,b,em,i,small,button,a,label,li,blockquote,figcaption')||directText(el).trim().length>0
+ if(mode==='text')return el.matches('h1,h2,h3,h4,h5,h6,p,span,strong,b,em,i,small,button,a,label,li,blockquote,figcaption')||editableText(el).length>0
  if(mode==='image')return el.tagName==='IMG'||frame.contentWindow.getComputedStyle(el).backgroundImage!=='none'
  if(mode==='box')return el.matches('article,section,div,header,footer,nav,main,aside,figure,li,button,a')
  return true
@@ -151,7 +151,13 @@ function matchesSelectionMode(el){
 function resolveSelectionTarget(start){
  const mode=$('selectMode').value
  if(mode==='any')return start
- if(mode==='text')return start.closest('h1,h2,h3,h4,h5,h6,p,span,strong,b,em,i,small,button,a,label,li,blockquote,figcaption')||(directText(start).trim()?start:null)
+ if(mode==='text'){
+   const match=start.closest('h1,h2,h3,h4,h5,h6,p,span,strong,b,em,i,small,button,a,label,li,blockquote,figcaption')
+   if(match)return match
+   let node=start
+   while(node&&node!==frame.contentDocument.body){if(editableText(node))return node;node=node.parentElement}
+   return null
+ }
  if(mode==='image'){
    const image=start.closest('img')
    if(image)return image
@@ -165,17 +171,18 @@ function resolveSelectionTarget(start){
  if(mode==='box')return start.closest('article,section,div,header,footer,nav,main,aside,figure,li,button,a')||start
  return start
 }
-function directText(el){
- return [...el.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE).map(node=>node.nodeValue).join('').trim()
+function editableText(el){
+ return (el?.textContent||'').trim()
 }
 function setDirectText(el,value){
- const nodes=[...el.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE)
- if(nodes.length){
-   nodes[0].nodeValue=value
-   nodes.slice(1).forEach(node=>node.remove())
- }else{
-   el.insertBefore(el.ownerDocument.createTextNode(value),el.firstChild)
+ const doc=el.ownerDocument,walker=doc.createTreeWalker(el,4),nodes=[]
+ let node
+ while((node=walker.nextNode())){
+   if(!node.nodeValue.trim()||node.parentElement?.closest('script,style,noscript,svg'))continue
+   nodes.push(node)
  }
+ if(nodes.length){nodes[0].nodeValue=value;nodes.slice(1).forEach(item=>item.nodeValue='')}
+ else el.insertBefore(doc.createTextNode(value),el.firstChild)
 }
 function numeric(value,fallback=0){
  const parsed=parseFloat(value)
@@ -217,7 +224,7 @@ function selectElement(el){
  optionValue('family',style.fontFamily.split(',')[0].replace(/["']/g,'').trim())
  $('copy').disabled=isImage
  $('copy').placeholder=el.children.length?'Edits direct text in this element; nested items remain in place.':'Edit this text'
- $('copy').value=isImage?'Images do not contain editable text.':directText(el)
+ $('copy').value=isImage?'Images do not contain editable text.':editableText(el)
  $('ink').value=colourHex(style.color)
  $('paint').value=colourHex(style.backgroundColor)
  $('font').value=numeric(style.fontSize,16)
@@ -246,7 +253,9 @@ function selectElement(el){
  const bgImageMatch=isBackgroundImage?style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/):null
  $('photo').value=isImage?(el.src?.startsWith('data:')?'':(el.src||'')):(bgImageMatch?bgImageMatch[1]:'')
  snapshotInspector()
- $('up').disabled=$('down').disabled=$('duplicate').disabled=$('remove').disabled=el===frame.contentDocument.body
+ const protectedElement=[frame.contentDocument.body,frame.contentDocument.head,frame.contentDocument.documentElement].includes(el)
+ $('up').disabled=$('down').disabled=$('duplicate').disabled=$('remove').disabled=protectedElement
+ $('parentBtn').disabled=!el.parentElement||el.parentElement===frame.contentDocument.documentElement
 }
 function record(html){
  historyList.splice(index+1)
@@ -687,27 +696,29 @@ $('editMode').onclick=()=>{
 $('mode').onclick=()=>{
  moving=!moving
  $('mode').setAttribute('aria-pressed',String(moving))
- say(moving?'Drag any box freely around the page. Its new position is saved with the page.':'Drag mode off. Switch it on to move boxes freely.')
+ $('mode').textContent=moving?'Drag mode: ON':'Drag mode'
+ say(moving?'Drag any element, including text and images, freely around the page. Its new position is saved with the page.':'Drag mode off. Switch it on to move elements freely.')
 }
 function enableEditing(doc){
  let drag=null, suppress=false
  doc.addEventListener('dblclick',e=>{
-   const node=e.target
-   if(!editMode||moving||node.children.length||!node.textContent.trim()||node.isContentEditable)return
+   const node=resolveSelectionTarget(e.target)
+   if(!editMode||moving||!node||!editableText(node)||node.isContentEditable||node===doc.body||node===doc.documentElement)return
    selectElement(node)
-   const original=node.textContent
+   const original=node.innerHTML
    node.contentEditable='plaintext-only'
    node.focus()
    doc.getSelection().selectAllChildren(node)
+   say('Edit the text directly. Press Enter to finish or Escape to cancel.')
    const keys=ev=>{
-     if(ev.key==='Escape')node.textContent=original
-     if(['Escape','Enter'].includes(ev.key)&&!ev.shiftKey){ev.preventDefault();node.blur()}
+     if(ev.key==='Escape'){node.innerHTML=original;ev.preventDefault();node.blur()}
+     if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();node.blur()}
    }
    node.addEventListener('keydown',keys)
    node.addEventListener('blur',()=>{
      node.removeEventListener('keydown',keys)
      node.removeAttribute('contenteditable')
-     if(node.textContent!==original)change(()=>{})
+     if(node.innerHTML!==original)change(()=>{})
    },{once:true})
  },true)
  doc.addEventListener('click',e=>{
@@ -719,7 +730,8 @@ function enableEditing(doc){
    if(e.button!==0||!editMode)return
    if(moving){
      const preferred=selected?.contains(e.target)&&selected!==doc.body?selected:null
-     const el=preferred||e.target.closest('article,section,div,header,footer,nav,main,aside,figure,li,button,a,img')||e.target
+     const resolved=resolveSelectionTarget(e.target)
+     const el=preferred||resolved||e.target.closest('article,section,div,header,footer,nav,main,aside,figure,li,button,a,img,h1,h2,h3,h4,h5,h6,p,span')||e.target
      if(!doc.body.contains(el)||el===doc.body||el===doc.documentElement)return
      e.preventDefault()
      e.stopPropagation()
@@ -728,7 +740,8 @@ function enableEditing(doc){
      const parts=current&&current!=='none'?current.trim().split(/\s+/).map(parseFloat):[]
      const startX=Number.isFinite(parts[0])?parts[0]:0
      const startY=Number.isFinite(parts[1])?parts[1]:0
-     drag={el,startX,startY,x:e.clientX,y:e.clientY,moved:false,cursor:el.style.cursor}
+     drag={el,startX,startY,x:e.clientX,y:e.clientY,moved:false,cursor:el.style.cursor,userSelect:doc.body.style.userSelect}
+     doc.body.style.userSelect='none'
      el.style.cursor='grabbing'
      try{el.setPointerCapture(e.pointerId)}catch{}
      return
@@ -791,9 +804,10 @@ function enableEditing(doc){
  }
  function finishDrag(){
    if(!drag)return
-   const {el,moved,cursor}=drag
+   const {el,moved,cursor,userSelect}=drag
    drag=null
    el.style.cursor=cursor
+   doc.body.style.userSelect=userSelect
    suppress=true
    if(moved){
      clearSelection()
@@ -824,7 +838,7 @@ function enableEditing(doc){
    if(!drag.moved&&Math.hypot(dx,dy)<3)return
    drag.moved=true
    e.preventDefault()
-   drag.el.style.translate=(drag.startX+dx)+'px '+(drag.startY+dy)+'px'
+   drag.el.style.setProperty('translate',(drag.startX+dx)+'px '+(drag.startY+dy)+'px','important')
  },true)
  doc.addEventListener('pointercancel',e=>{finishMarquee(e);finishDrag()},true)
  doc.addEventListener('pointerup',e=>{if(!finishMarquee(e))finishDrag()},true)
