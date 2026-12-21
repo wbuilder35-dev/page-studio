@@ -1,6 +1,7 @@
 """Public site navigation and portable static exports."""
 import hashlib
 import io
+import json
 import ipaddress
 import re
 import socket
@@ -106,7 +107,30 @@ class Assets:
         path=(('' if nested else 'assets/')+name) if name else url
         return path+('#'+fragment if fragment else '')
 
-def bundle(pages,skipped):
+def validate_domain(value):
+    """Accept a bare public domain name, optionally entered with https://."""
+    value=(value or '').strip().lower()
+    if not value:
+        return ''
+    value=re.sub(r'^https?://','',value).rstrip('/')
+    if '/' in value or '?' in value or '#' in value or '@' in value or ':' in value:
+        raise ValueError('Enter a domain only, for example example.com (no path or port).')
+    if len(value)>253 or '.' not in value:
+        raise ValueError('Enter a valid domain name, for example example.com.')
+    labels=value.split('.')
+    if any(not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?',label) for label in labels):
+        raise ValueError('The domain contains an invalid name segment.')
+    if len(labels[-1])<2 or not labels[-1].isalpha():
+        raise ValueError('Enter a domain with a valid suffix, such as .com or .co.uk.')
+    return value
+
+def bundle(pages,skipped,site_domain=None,site_title=''):
+    """Build a portable static website. Optional domain adds canonical URLs and a sitemap."""
+    pages=[dict(p) for p in pages]
+    if not pages:
+        raise ValueError('Add at least one page before exporting.')
+    domain=validate_domain(site_domain)
+    title=(site_title or '').strip()[:120]
     out=io.BytesIO()
     with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as archive:
         assets=Assets(archive)
@@ -139,6 +163,15 @@ def bundle(pages,skipped):
                 el.set('style',assets.css(el.get('style'),base))
             for meta in doc.xpath('//meta[@http-equiv="Content-Security-Policy"]'):
                 meta.set('content',meta.get('content','').replace('https:',"'self' file: https:"))
+            if domain:
+                head=doc.find('head')
+                if head is None:
+                    head=html.Element('head')
+                    doc.insert(0,head)
+                canonical='https://'+domain+('/' if p['name']=='index.html' else '/'+p['name'])
+                for old in head.xpath('./link[@rel="canonical"]'):
+                    old.drop_tree()
+                head.append(html.Element('link',rel='canonical',href=canonical))
             archive.writestr(p['name'],html.tostring(doc,encoding='utf-8',doctype='<!doctype html>'))
         count=sum(bool(v) for v in assets.cache.values())
         failures=len(assets.cache)-count
@@ -146,5 +179,68 @@ def bundle(pages,skipped):
                'Extract the entire ZIP. Open index.html or serve the folder locally.',
                'Review online links and asset rights before publishing.',
                *[p['name']+' = '+p['url'] for p in pages], *skipped, *dict.fromkeys(assets.report)]
+        if domain:
+            urls=['https://'+domain+('/' if p['name']=='index.html' else '/'+p['name']) for p in pages]
+            sitemap='<?xml version="1.0" encoding="UTF-8"?>\n' + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join('<url><loc>'+u+'</loc></url>' for u in urls) + '</urlset>'
+            archive.writestr('sitemap.xml',sitemap)
+            archive.writestr('robots.txt','User-agent: *\nAllow: /\nSitemap: https://'+domain+'/sitemap.xml\n')
+            archive.writestr('site-config.json',json.dumps({'site_name':title,'domain':domain,'pages':[{'file':p['name'],'source_url':p['url']} for p in pages]},ensure_ascii=False,indent=2))
+            lines.extend(['','Domain prepared: https://'+domain,'Canonical URLs, sitemap.xml and robots.txt have been included.'])
+            archive.writestr('DEPLOYMENT.txt',
+                'DOMAIN / HOSTING CHECKLIST\n\n'
+                'Upload the CONTENTS of this folder to your static host, keeping index.html at the publish root.\n'
+                'In the hosting provider dashboard, add this custom domain: '+domain+'\n'
+                'Then copy the exact DNS records supplied by that provider into your domain registrar. DNS targets differ between hosting providers; do not guess them.\n'
+                'After DNS verifies, enable HTTPS in the host dashboard and test https://'+domain+'.\n'
+                'This export does not register a domain, buy hosting, edit DNS, or publish the files automatically.\n')
         archive.writestr('REPORT.txt','\n'.join(lines))
     return out.getvalue(),count,failures
+
+def handoff(pages,skipped,site_domain=None,site_title=''):
+    """Package runnable website, editable source project and an AI-editor brief."""
+    pages=[dict(p) for p in pages]
+    if not pages:
+        raise ValueError('Add at least one page before exporting.')
+    domain=validate_domain(site_domain)
+    title=(site_title or 'Untitled website').strip()[:120] or 'Untitled website'
+    website,assets,failed=bundle(pages,skipped,domain,title)
+    project={'format':'page-studio-project','version':2,'site_title':title,
+             'domain':domain,'pages':pages,'skipped':list(skipped or [])}
+    out=io.BytesIO()
+    with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as archive:
+        with zipfile.ZipFile(io.BytesIO(website)) as built:
+            for item in built.infolist():
+                archive.writestr('website/'+item.filename,built.read(item.filename))
+        archive.writestr('page-studio-project.json',json.dumps(project,ensure_ascii=False,indent=2))
+        for i,p in enumerate(pages):
+            name='home.html' if i==0 else f'page-{i+1}.html'
+            archive.writestr('source-pages/'+name,p['source'])
+        pages_text='\n'.join(f'- {("Home" if i==0 else "Page "+str(i+1))}: {p.get("url","")} -> website/{"index.html" if i==0 else "page-"+str(i+1)+".html"}'
+                             for i,p in enumerate(pages))
+        brief=(
+            '# Website project handoff\n\n'
+            'Project: '+title+'\n'
+            'Domain target: '+(('https://'+domain) if domain else 'Not set')+'\n\n'
+            '## Included files\n'
+            '- page-studio-project.json is the editable Page Studio project backup.\n'
+            '- source-pages/ contains the imported editable HTML source.\n'
+            '- website/ is the runnable static build with downloaded assets where available.\n'
+            '- website/REPORT.txt lists asset failures and links that remain online.\n\n'
+            '## Pages\n'+pages_text+'\n\n'
+            '## Instructions for an AI coding assistant\n'
+            'Treat these files as the source of truth. Inspect the full project before editing. Preserve every page, internal link, responsive layout, asset and user edit. Make requested changes in website/ and keep source-pages/ and the project backup consistent. Do not invent business facts or contact details. Return the complete updated files and explain how to run the website locally. Keep index.html at the website publish root.\n\n'
+            '## Run locally\n'
+            'Open website/index.html in a browser, or enter the website/ folder and run: python3 -m http.server 8000. Then visit http://127.0.0.1:8000.\n'
+            'A local server is recommended because some browsers restrict local file and font loading.\n'
+        )
+        archive.writestr('AI-EDITOR-BRIEF.md',brief)
+        deployment=(
+            '# Domain and deployment\n\n'
+            +('Target domain: https://'+domain+'\n\n' if domain else 'No domain has been set. Add one in Page Studio and export again if needed.\n\n')
+            +'Upload the CONTENTS of website/ to a static hosting provider. Add the custom domain in the host dashboard, then use the exact DNS records supplied by that provider at your registrar. Enable HTTPS after DNS verification. DNS targets vary by provider; do not guess them.\n\n'
+            'This package does not register a domain, buy hosting, change DNS, or publish files automatically.\n'
+        )
+        archive.writestr('DOMAIN-AND-DEPLOYMENT.md',deployment)
+        archive.writestr('EXPORT-INFO.txt',
+            f'Page Studio AI handoff\nPages: {len(pages)}\nDownloaded assets: {assets}\nAsset failures: {failed}\nDomain: {domain or "Not set"}\n\nRead AI-EDITOR-BRIEF.md for editing instructions.\n')
+    return out.getvalue(),assets,failed
