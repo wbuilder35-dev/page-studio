@@ -44,7 +44,7 @@ The Inspector is grouped into Content, Typography, Colours & blending, Size/corn
 
 **Smart suggestions** reviews the current page for common quality issues: missing/long page titles, missing search descriptions, heading structure, missing image descriptions, mobile viewport settings, unclear calls to action, inaccessible links and broken in-page links. Where safe, it offers one-click fixes and sends each change to Undo history. This check runs locally in your browser and does not use an AI API, account, API key or paid service. It is a guided quality check, not a generative AI writer, and its suggestions should be reviewed before publishing.
 
-Use **Add text**, **Add image** or **Add section** to insert new content. Uploaded images can be PNG, JPEG or WebP up to 5 MB. Add meaningful alt text to informative images; leave it empty only for decorative images. Text edits retain the surrounding nested markup. The editor adapts to narrower screens, although a desktop or laptop gives the most room for editing. Select an item and use the Inspector or the keyboard shortcuts below.
+Use **Add text**, **Add image** or **Add section** to insert new content. Uploaded images can be PNG, JPEG or WebP up to 5 MB. Add meaningful alt text to informative images; use the **Decorative image** checkbox when an image is purely decorative. Text edits retain the surrounding nested markup. The editor adapts to narrower screens, although a desktop or laptop gives the most room for editing. Select an item and use the Inspector or the keyboard shortcuts below.
 
 | Shortcut | Action |
 |---|---|
