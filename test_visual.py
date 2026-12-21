@@ -8,6 +8,7 @@ from pathlib import Path
 import urllib.request as http
 from unittest.mock import patch
 import visual
+from studio import prepare
 
 class TestStudio(unittest.TestCase):
     def test_editor_quality_tools_are_available(self):
@@ -15,6 +16,25 @@ class TestStudio(unittest.TestCase):
         for marker in ('id=smartReview','function scanPage()','id=altText',
                        'id=reviewResults','id=decorative','id=restoreAuto','max-width:760px','data-review-action'):
             self.assertIn(marker,source)
+
+    def test_import_preserves_safe_metadata_and_replaces_unsafe_policy(self):
+        source='''<html><head>
+        <title>Example</title>
+        <meta name="description" content="A concise page summary.">
+        <meta property="og:title" content="Example social title">
+        <meta http-equiv="refresh" content="0;url=https://unsafe.example/">
+        <meta http-equiv="Content-Security-Policy" content="default-src *">
+        </head><body><h1>Example</h1></body></html>'''
+        doc=prepare(source,'https://example.org/')
+        self.assertEqual(doc.xpath('//meta[@name="description"]/@content'),
+                         ['A concise page summary.'])
+        self.assertEqual(doc.xpath('//meta[@property="og:title"]/@content'),
+                         ['Example social title'])
+        self.assertFalse(doc.xpath('//meta[@http-equiv="refresh"]'))
+        self.assertEqual(len(doc.xpath('//meta[@name="viewport"]')),1)
+        policies=doc.xpath('//meta[@http-equiv="Content-Security-Policy"]/@content')
+        self.assertEqual(len(policies),1)
+        self.assertIn("default-src 'none'",policies[0])
 
     def test_autosave_requires_session_and_restores_project(self):
         with tempfile.TemporaryDirectory() as folder:
