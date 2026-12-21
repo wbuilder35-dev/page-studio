@@ -204,6 +204,7 @@ const $=id=>document.getElementById(id), frame=document.querySelector('iframe')
 const say=s=>$('status').textContent=s
 let selected, historyList=[], index=-1, outline
 let beginTextEdit=()=>false
+let allowNextSiteClick=false
 function clearSelection(){
  if(selected){
    if(outline?.value)selected.style.setProperty('outline',outline.value,outline.priority)
@@ -351,7 +352,7 @@ function controls(){
 function installEditModeLock(doc){
  const win=doc.defaultView
  if(!win)return
- let ctrlPointerPending=false, allowThisClick=false, pendingTimer=0
+ let ctrlPointerPending=false, pendingTimer=0
  // Track the modifier from pointer-down as well as click. Some Chromium /
  // desktop combinations do not expose it consistently on every event.
  win.addEventListener('pointerdown',e=>{
@@ -372,8 +373,8 @@ function installEditModeLock(doc){
    if(e.ctrlKey||e.metaKey||ctrlPointerPending){
      ctrlPointerPending=false
      clearTimeout(pendingTimer)
-     allowThisClick=true
-     setTimeout(()=>{allowThisClick=false},0)
+     allowNextSiteClick=true
+     setTimeout(()=>{allowNextSiteClick=false},0)
      return
    }
    const raw=e.target?.nodeType===1?e.target:e.target?.parentElement
@@ -1178,7 +1179,7 @@ function enableEditing(doc){
    }
  },true)
  doc.addEventListener('click',e=>{
-   if(editMode&&(e.ctrlKey||e.metaKey||allowThisClick))return
+   if(editMode&&(e.ctrlKey||e.metaKey||allowNextSiteClick))return
    if(suppress||e.target.isContentEditable){
      e.stopImmediatePropagation()
      suppress=false
