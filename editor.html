@@ -1094,8 +1094,8 @@ function updateEditMode(){
  $('editMode').setAttribute('aria-pressed',String(editMode))
  $('editMode').textContent=editMode?'Edit mode: ON':'Preview mode: ON'
  say(editMode
-   ?'Edit mode: click a small item to select it, or drag a rectangle around an area to select its best-fitting box.'
-   :'Preview mode: links and buttons can be used. Switch Edit mode on to edit elements.')
+   ?'Edit mode is locked: links, buttons, forms and page navigation are paused. Click any visible item to select it; switch to Preview to use the website.'
+   :'Preview mode: links, buttons and page navigation are active. Switch Edit mode on to select and edit the page.')
  if(!editMode)clearSelection()
 }
 $('editMode').onclick=()=>{
