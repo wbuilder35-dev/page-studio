@@ -35,7 +35,7 @@ If the browser does not open automatically, copy the local URL printed in the te
 
 ## Edit the design
 
-- **Edit mode**: locks the website preview. Normal clicks on links, navigation, buttons and forms select them for editing without activating or scrolling the page. Hold **Ctrl** and click to let one page action through, such as accepting a cookie banner; the editor stays in Edit mode. Switch to **Preview** when you want normal website interaction.
+- **Edit mode**: locks the website preview. Normal clicks on links, navigation, buttons and forms select them for editing without activating or scrolling the page. Hold **Ctrl** and click an Accept/Agree/Close action inside a recognised cookie or consent overlay to remove that overlay from the editable copy; **Undo** restores it. This is not a real consent submission: imported page scripts are disabled for safety. Switch to **Preview** when you want normal website navigation.
 - **Target**: choose Any, Text, Image or Box to focus selection on that type of item.
 - Click an item to select it. Drag a rectangle around a smaller item to select the smallest box that fits the area. A wider rectangle can select its containing group.
 - **Drag mode**: drag an element to reposition it. You can target text, images and nested items, even after selecting a parent container.
