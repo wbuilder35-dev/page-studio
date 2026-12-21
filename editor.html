@@ -407,7 +407,8 @@ function installEditModeLock(doc){
  win.addEventListener('keyup',e=>{
    if(e.key==='Control'||e.key==='Meta')controlModifierHeld=false
  },true)
- win.addEventListener('blur',()=>{controlModifierHeld=false},true)
+ // Do not reset the modifier on iframe blur: focusing the iframe after
+ // pressing Control can fire blur before the pointer click. Keyup resets it.
  // In Edit mode, Ctrl-click on a cookie/consent action dismisses its overlay
  // from the editable copy. Imported site scripts are intentionally disabled,
  // so the original consent JavaScript cannot run in this sandbox.
