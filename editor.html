@@ -35,11 +35,11 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 #url{min-width:100px}header,nav{gap:7px;padding-inline:12px}
 @media(max-width:1200px){header,nav{flex-wrap:wrap;height:auto}main{height:76vh}}
 </style>
-<header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Import site</button><button id=similar>Create similar</button><button hidden id=stop>Stop</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export ZIP ↓</button></header>
+<header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Add page</button><button id=similar>Create similar</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export ZIP ↓</button></header>
 <nav><button id=libraryBtn>Design library</button><button id=mode aria-pressed=false>Drag mode</button><button id=undo>Undo</button><button id=redo>Redo</button><button id=source>HTML</button><button id=save>Save HTML</button><span id=status role=status>Double-click text to edit. Drag mode reorders blocks.</span><select id=size aria-label="Preview width"><option value="100%">Desktop</option><option value="768px">Tablet</option><option value="390px">Mobile</option></select></nav>
 <main><section><iframe title="Page preview" sandbox="allow-same-origin"></iframe></section>
 <aside><b>SITE / PAGES</b>
-<select style="width:100%" id=pages aria-label="Active page"><option>Example</option></select>
+<select style="width:100%" id=pages aria-label="Active page"><option>Example</option></select><button id=removePage disabled>Remove selected page</button>
 <hr><b>INSPECTOR</b><p id=pick>Select an element</p>
 <div id=panel hidden>
 <label for=copy>Text</label><textarea rows=4 id=copy></textarea>
@@ -52,12 +52,12 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 <label id=uploadLabel>Replace image<input type=file id=upload accept="image/png,image/jpeg,image/webp"></label>
 <button id=apply>Apply changes</button>
 <button id=parentBtn>Parent</button> <button id=up>↑ Move</button> <button id=down>↓ Move</button> <button id=duplicate>Duplicate</button> <button id=remove>Delete</button>
-</div><hr><label>Page limit · 1 for a single page<input type=number id=limit min=1 max=500 value=50></label>
+</div><hr><small>Add one page at a time. Start with the home page, then paste each extra page URL. All added pages stay together in this project.</small>
 <button id=project>Save project</button>
 <label class=file>Resume project<input hidden type=file id=resume accept=".json"></label><hr>
 <label for=titleField>Page title</label><input id=titleField>
 <button id=rename>Set title</button> <button id=add>Add section</button>
-<p>Import public HTTPS pages you own or have permission to copy. Use Parent to select a whole block before moving it.</p>
+<p>Add public HTTPS pages you own or have permission to copy, one URL at a time. Use Parent to select a whole block before moving it.</p>
 <small>Save project to resume all pages. ZIP includes all imported pages and downloads assets. Switching pages resets undo. Check links before publishing.</small></aside></main>
 <dialog id=library><button id=dismiss>Close</button><h2>Design library</h2>
 <p>Choose a starting style or save the current page’s colours, type and layout. Designs stay on this computer.</p>
@@ -178,7 +178,7 @@ async function request(route,body){
  if(!response.ok)throw Error(await response.text())
  return response
 }
-let project=[], active=0, skipped=[], stop=false
+let project=[], active=0, skipped=[]
 function stash(){
  if(project.length)project[active].source=historyList[index]
 }
@@ -190,59 +190,61 @@ function showPage(i){
  render()
  $('pages').value=String(i)
 }
+function pageLabel(p,i){
+ try{
+   const title=new DOMParser().parseFromString(p.source,'text/html').title.trim()
+   const path=new URL(p.url).pathname.split('/').filter(Boolean).pop()
+   return (i+1)+' · '+(title||path||'Home').slice(0,64)
+ }catch{return (i+1)+' · Page '+(i+1)}
+}
+function refreshPageList(){
+ $('pages').replaceChildren(...project.map((p,i)=>new Option(pageLabel(p,i),i)))
+ $('removePage').disabled=project.length<2
+}
 function resetProject(list){
  project=list
- $('pages').replaceChildren(...list.map((p,i)=>new Option((i+1)+' · '+p.url.replace(/^https:\/\/[^/]+/,'') ,i)))
+ refreshPageList()
  showPage(0)
 }
 $('pages').onchange=e=>{stash();showPage(Number(e.target.value))}
-$('stop').onclick=()=>{stop=true;say('Stopping after this page…')}
+$('removePage').onclick=()=>{
+ if(project.length<2)return say('A project must contain at least one page.')
+ stash()
+ const removed=project.splice(active,1)[0]
+ active=Math.min(active,project.length-1)
+ refreshPageList()
+ showPage(active)
+ say('Removed '+pageLabel(removed,0).replace(/^\\d+ · /,'')+' from this project. The source website is unchanged.')
+}
 function busy(value){
- for(const id of ['similar','libraryBtn','capture','zip','pages','open','source','save','undo','redo','rename','add','project','resume'])$(id).disabled=value
+ for(const id of ['similar','libraryBtn','capture','zip','pages','removePage','open','source','save','undo','redo','rename','add','project','resume'])$(id).disabled=value
  $('panel').inert=value
  frame.style.pointerEvents=value?'none':''
  if(!value)controls()
 }
 $('capture').onclick=async()=>{
  const start=$('url').value.trim()
- if(!start)return say('Paste a website address first.')
- if(project.length&&!confirm('Replace this project? Save your project first to keep it.'))return
- const limit=Math.min(500,Math.max(1,Number($('limit').value)||1))
- const renderJS=$('render').checked
- const queue=new Set([start]), seen=new Map(), list=[], missed=[]
+ if(!start)return say('Paste a page URL first.')
+ stash()
  busy(true)
- stop=false
- $('stop').hidden=false
+ say('Importing this page only…')
  try{
-   for(const url of queue){
-     if(stop||list.length>=limit)break
-     if(seen.has(url))continue
-     say('Importing '+(list.length+1)+' · '+queue.size+' discovered · '+missed.length+' failed')
-     try{
-       const response=await request('/page',{url,render:renderJS,origin:list[0]?.url})
-       const item=await response.json()
-       seen.set(url,item)
-       if(seen.has(item.url)&&item.url!==url){
-         seen.get(item.url)?.aliases.push(url)
-         continue
-       }
-       seen.set(item.url,item)
-       item.aliases=[url]
-       list.push(item)
-       for(const link of item.links)queue.add(link)
-       delete item.links
-     }catch(e){
-       if(!list.length)throw e
-       missed.push('Skipped '+url+' · '+e.message)
-       seen.set(url,null)
-     }
+   const response=await request('/page',{url:start,render:$('render').checked,origin:project[0]?.url})
+   const item=await response.json()
+   const existing=project.findIndex(p=>p.url===item.url||(p.aliases||[]).includes(start))
+   if(existing>=0){
+     showPage(existing)
+     say('That page is already in this project. Select it in the page list.')
+     return
    }
-   if(!list.length)return
-   skipped=missed.concat([...queue].filter(u=>!seen.has(u)).map(u=>'Not imported: '+u))
-   resetProject(list)
-   say(list.length+' pages ready · '+skipped.length+' skipped. Select a page in the sidebar.')
+   delete item.links
+   item.aliases=[start]
+   project.push(item)
+   refreshPageList()
+   showPage(project.length-1)
+   say('Added page '+project.length+'. Only this URL was imported. Paste another URL to add another page.')
  }catch(e){say(e.message+' Try toggling Render JS.')}
- finally{busy(false);$('stop').hidden=true}
+ finally{busy(false)}
 }
 $('url').onkeydown=e=>{if(e.key==='Enter')$('capture').click()}
 function download(blob,name){
@@ -281,7 +283,12 @@ $('zip').onclick=async()=>{
 }
 $('up').onclick=()=>change(el=>el.previousElementSibling?.before(el))
 $('down').onclick=()=>change(el=>el.nextElementSibling?.after(el))
-$('rename').onclick=()=>change(()=>frame.contentDocument.title=$('titleField').value)
+$('rename').onclick=()=>{
+ change(()=>frame.contentDocument.title=$('titleField').value)
+ stash()
+ refreshPageList()
+ say('Page title updated.')
+}
 $('add').onclick=()=>change(()=>{
  const doc=frame.contentDocument
  doc.body.insertAdjacentHTML('beforeend','<section style="padding:6vw;background:#f0f5fa;color:#132237"><h2>New section</h2><p>Click to edit this text.</p><a href="#contact">Get in touch</a></section>')
