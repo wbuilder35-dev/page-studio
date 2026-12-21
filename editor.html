@@ -928,7 +928,12 @@ $('upload').onchange=()=>{
 }
 function clean(raw){
  const doc=new DOMParser().parseFromString(raw,'text/html')
- doc.querySelectorAll('script,base,meta,iframe,object,embed,template,input,textarea,select,link:not([rel="stylesheet"])').forEach(e=>e.remove())
+ doc.querySelectorAll('script,base,iframe,object,embed,template,input,textarea,select,link:not([rel="stylesheet"])').forEach(e=>e.remove())
+ for(const meta of doc.querySelectorAll('meta')){
+   const name=(meta.getAttribute('name')||'').toLowerCase()
+   const equiv=(meta.getAttribute('http-equiv')||'').toLowerCase()
+   if(meta.hasAttribute('charset')||name==='viewport'||name==='referrer'||equiv==='refresh'||equiv==='content-security-policy')meta.remove()
+ }
  doc.querySelectorAll('form').forEach(e=>e.replaceWith(...e.childNodes))
  for(const e of doc.querySelectorAll('*')){
    for(const attr of [...e.attributes]){
