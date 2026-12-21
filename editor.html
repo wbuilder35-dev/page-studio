@@ -210,7 +210,7 @@ function handleEditorShortcut(e){
  if(!editMode||moving||isTypingTarget(e.target))return
  const key=e.key.toLowerCase()
  const mod=e.ctrlKey||e.metaKey
- if(mod&&key==='z'){
+ if(mod&&key==='z'&&!e.shiftKey){
    if(index>0){e.preventDefault();index--;render();say('Undo.')}
    return
  }
