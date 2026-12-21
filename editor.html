@@ -978,15 +978,17 @@ $('mode').onclick=()=>{
 }
 function enableEditing(doc){
  let drag=null, suppress=false
- doc.addEventListener('dblclick',e=>{
-   const node=resolveSelectionTarget(e.target)
-   if(!editMode||moving||!node||!editableText(node)||node.isContentEditable||node===doc.body||node===doc.documentElement)return
-   e.preventDefault()
-   e.stopPropagation()
+ function startInlineEdit(target){
+   const raw=target?.nodeType===1?target:target?.parentElement
+   if(!raw)return false
+   const node=resolveSelectionTarget(raw)
+   if(!editMode||moving||!node||!node.setAttribute||!editableText(node)||
+      node.isContentEditable||node===doc.body||node===doc.documentElement)return false
    selectElement(node)
    const original=node.innerHTML
    const originalText=node.textContent
    node.setAttribute('contenteditable','true')
+   node.setAttribute('spellcheck','true')
    node.focus()
    const selection=doc.getSelection()
    const range=doc.createRange()
@@ -1010,11 +1012,29 @@ function enableEditing(doc){
      node.removeEventListener('keydown',keys)
      const changed=node.innerHTML!==original||node.textContent!==originalText
      node.removeAttribute('contenteditable')
+     node.removeAttribute('spellcheck')
      if(changed)change(()=>{})
    },{once:true})
+   return true
+ }
+ doc.addEventListener('dblclick',e=>{
+   if(startInlineEdit(e.target)){
+     e.preventDefault()
+     e.stopPropagation()
+   }
  },true)
  doc.addEventListener('click',e=>{
-   if(suppress||e.target.isContentEditable){e.stopImmediatePropagation();suppress=false}
+   if(suppress||e.target.isContentEditable){
+     e.stopImmediatePropagation()
+     suppress=false
+     return
+   }
+   // Some embedded browsers miss the dblclick event; detail=2 is the
+   // browser-standard second click of a double-click gesture.
+   if(e.detail>=2&&startInlineEdit(e.target)){
+     e.preventDefault()
+     e.stopImmediatePropagation()
+   }
  },true)
  let marquee=null
  doc.addEventListener('pointerdown',e=>{
