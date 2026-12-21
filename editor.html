@@ -41,6 +41,8 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 #apply{position:sticky;bottom:0;z-index:1}
 #swatches{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}#font{height:31px}
 #copy{height:69px}#remove{color:#ffb6b6}aside label[hidden]{display:none}
+#decorativeWrap{display:flex;align-items:center;gap:8px}
+#decorativeWrap input[type=checkbox]{width:auto;flex:0 0 auto}
 #reviewResults{margin-top:8px}
 .review-item{padding:9px 2px;border-top:1px solid #314459}
 .review-item strong{display:block;font-size:12px;margin:0;color:#dce9f4}
@@ -669,7 +671,8 @@ async function restoreAutosave(){
    if(!response.ok)throw Error(await response.text())
    const state=await response.json()
    if(!state.exists||!state.project?.pages?.length)throw Error('No local auto-save was found.')
-   if(project.length&&!confirm('Restore the last auto-saved project? This replaces the project currently open in the editor.'))return
+   if((project.length||historyList.length>1||$('siteName').value.trim())&&!confirm('Restore the last auto-saved project? This replaces the project currently open in the editor.'))return
+   clearTimeout(autosaveTimer)
    const saved=state.project
    const list=saved.pages.map(p=>({...p,source:clean(p.source)}))
    skipped=Array.isArray(saved.skipped)?saved.skipped:[]
@@ -722,6 +725,7 @@ function refreshPageList(){
  renderPageTabs()
 }
 function resetProject(list){
+ clearTimeout(autosaveTimer)
  project=list
  refreshPageList()
  showPage(0)
@@ -937,6 +941,7 @@ function clean(raw){
 function loadSource(raw){
  record(clean(raw))
  render()
+ stash()
  say('Local page loaded.')
 }
 $('open').onchange=async()=>{
