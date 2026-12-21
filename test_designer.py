@@ -34,6 +34,11 @@ class Designer(unittest.TestCase):
    h.dblclick()
    p.keyboard.type('A garden of your own.')
    p.keyboard.press('Enter')
+   p.wait_for_function("""() => {
+    const heading=document.querySelector('iframe')?.contentDocument?.querySelector('h1')
+    return heading?.innerText==='A garden of your own.' &&
+           !heading.hasAttribute('contenteditable')
+   }""")
    self.assertEqual(h.inner_text(),'A garden of your own.')
    p.select_option('#family','Verdana')
    p.click('#apply')
