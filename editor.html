@@ -197,12 +197,14 @@ function selectElement(el){
  const anchor=el.closest('a')
  $('linkLabel').hidden=$('link').hidden=!anchor
  $('link').value=anchor?.getAttribute('href')||''
- const isImage=el.tagName==='IMG'
- $('imageTools').hidden=!isImage
- $('photoLabel').hidden=$('photo').hidden=!isImage
- $('uploadLabel').hidden=!isImage
- $('upload').value=''
  const style=frame.contentWindow.getComputedStyle(el)
+ const isImage=el.tagName==='IMG'
+ const isBackgroundImage=!isImage&&style.backgroundImage!=='none'
+ const hasImage=isImage||isBackgroundImage
+ $('imageTools').hidden=!hasImage
+ $('photoLabel').hidden=$('photo').hidden=!hasImage
+ $('uploadLabel').hidden=!hasImage
+ $('upload').value=''
  optionValue('family',style.fontFamily.split(',')[0].replace(/["']/g,'').trim())
  $('copy').disabled=isImage
  $('copy').placeholder=el.children.length?'Edits direct text in this element; nested items remain in place.':'Edit this text'
@@ -232,7 +234,8 @@ function selectElement(el){
  optionValue('imgFit',style.objectFit,'cover')
  const pos=style.objectPosition
  optionValue('imgPosition',pos.includes('top')?'top':pos.includes('bottom')?'bottom':pos.includes('left')?'left':pos.includes('right')?'right':'center')
- $('photo').value=isImage&&el.src?.startsWith('data:')?'':(isImage?el.src||'':'')
+ const bgImageMatch=isBackgroundImage?style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/):null
+ $('photo').value=isImage?(el.src?.startsWith('data:')?'':(el.src||'')):(bgImageMatch?bgImageMatch[1]:'')
  snapshotInspector()
  $('up').disabled=$('down').disabled=$('duplicate').disabled=$('remove').disabled=el===frame.contentDocument.body
 }
@@ -353,8 +356,10 @@ $('apply').onclick=()=>{
    const style=el.style
    if(changed('link'))el.closest('a')?.setAttribute('href',$('link').value)
    if(changed('copy')&&!$('copy').disabled)setDirectText(el,$('copy').value)
-   const props=[['family','font-family'],['weight','font-weight'],['align','text-align'],['decoration','text-decoration-line'],['transform','text-transform'],['blend','mix-blend-mode'],['filter','filter'],['borderStyle','border-style'],['imgFit','object-fit'],['imgPosition','object-position']]
+   const props=[['family','font-family'],['weight','font-weight'],['align','text-align'],['decoration','text-decoration-line'],['transform','text-transform'],['blend','mix-blend-mode'],['filter','filter'],['borderStyle','border-style']]
    for(const [id,property] of props)if(changed(id)&&$(id).value)style.setProperty(property,$(id).value,'important')
+   if(changed('imgFit'))style.setProperty(el.tagName==='IMG'?'object-fit':'background-size',$('imgFit').value,'important')
+   if(changed('imgPosition'))style.setProperty(el.tagName==='IMG'?'object-position':'background-position',$('imgPosition').value,'important')
    if(changed('ink'))style.setProperty('color',$('ink').value,'important')
    if(changed('paint'))style.setProperty('background-color',$('paint').value,'important')
    if(changed('font'))style.setProperty('font-size',px('font'),'important')
@@ -370,7 +375,10 @@ $('apply').onclick=()=>{
    if(changed('radius'))style.setProperty('border-radius',px('radius'),'important')
    if(changed('borderWidth'))style.setProperty('border-width',px('borderWidth'),'important')
    if(changed('borderColor'))style.setProperty('border-color',$('borderColor').value,'important')
-   if(changed('photo'))replaceImage(el,photo)
+   if(changed('photo')){
+     if(el.tagName==='IMG')replaceImage(el,photo)
+     else style.setProperty('background-image','url("'+photo.replaceAll('"','%22')+'")','important')
+   }
  })
 }
 $('save').onclick=()=>{
@@ -623,7 +631,10 @@ $('upload').onchange=()=>{
  const file=$('upload').files[0],target=selected
  if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5000000)return say('Choose PNG, JPEG or WebP up to 5 MB.')
  const reader=new FileReader()
- reader.onload=()=>{if(selected===target)change(el=>replaceImage(el,reader.result))}
+ reader.onload=()=>{if(selected===target)change(el=>{
+   if(el.tagName==='IMG')replaceImage(el,reader.result)
+   else el.style.setProperty('background-image','url("'+reader.result+'")','important')
+ })}
  reader.readAsDataURL(file)
 }
 function clean(raw){
