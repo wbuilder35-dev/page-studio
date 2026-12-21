@@ -1,5 +1,5 @@
 """Kali launcher for the local visual studio."""
-from bundle import page, bundle
+from bundle import page, bundle, handoff
 import io
 import re
 import json
@@ -86,8 +86,11 @@ class Studio(BaseHTTPRequestHandler):
             if self.path == '/page':
                 return self.reply(json.dumps(page(req['url'],req['render'],req.get('origin'))),'application/json')
             if self.path == '/bundle':
-                data,count,failed=bundle(req['pages'],req.get('skipped',[]))
+                data,count,failed=bundle(req['pages'],req.get('skipped',[]),req.get('domain'),req.get('title',''))
                 return self.reply(data,'application/zip',extra={'X-Assets':count,'X-Failed':failed})
+            if self.path == '/handoff':
+                data,count,failed=handoff(req['pages'],req.get('skipped',[]),req.get('domain'),req.get('title',''))
+                return self.reply(data,'application/zip',extra={'X-Assets':count,'X-Failed':failed,'Content-Disposition':'attachment; filename=page-studio-ai-handoff.zip'})
             if self.path == '/capture':
                 return self.reply(capture(req['url'],req['render'] is True))
             if self.path == '/zip':
