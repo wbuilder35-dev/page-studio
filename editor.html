@@ -55,6 +55,24 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 #pageTabs .page-tab[aria-current=page]{background:#64ecd4;color:#0a2427;border-color:#64ecd4;font-weight:750}
 #pagebar>small{white-space:nowrap}
 @media(max-width:1200px){header,nav{flex-wrap:wrap;height:auto}#pagebar{flex-wrap:wrap}#pagebar>small{display:none}main{height:72vh}}
+@media(max-width:760px){
+ body{min-width:320px}
+ header,nav{height:auto;flex-wrap:wrap;align-items:center;padding:10px}
+ header strong{width:100%;margin:0}
+ #url{flex:1 1 100%;width:100%}
+ header label{margin:0}
+ nav>*{max-width:100%}
+ #status{flex:1 1 100%;max-height:none;order:99}
+ #pagebar{align-items:flex-start;gap:8px;padding:9px}
+ #pagebar>b{width:100%}
+ #pageTabs{flex:1 1 100%;max-width:100%}
+ main{height:auto;min-height:0;display:flex;flex-direction:column;align-items:stretch}
+ main>section{display:flex;flex:0 0 56vh;min-height:360px;padding:0}
+ iframe{width:100%;height:calc(56vh - 16px);min-height:344px;margin:8px auto}
+ aside{width:100%;max-height:none;overflow:visible;border-left:0;border-top:1px solid #314153;padding:12px}
+ .action-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 <header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Add page</button><button id=similar>Create similar</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export website ↓</button><button id=handoff>Export for AI editors ↓</button></header>
 <div id=pagebar><b>PROJECT PAGES</b><div id=pageTabs role=tablist aria-label="Project pages"></div><small>Choose Home or another imported page</small></div>
@@ -66,6 +84,12 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 <label for=siteName>Website / project name</label><input id=siteName placeholder="My website">
 <label for=siteDomain>Domain name (optional)</label><input id=siteDomain placeholder="example.com" autocomplete=off>
 <small>Added to the export as canonical URLs, sitemap and deployment notes. You still connect DNS at your hosting provider.</small>
+</details>
+<details class=tool-group open id=smartReview>
+<summary>Smart suggestions <small id=reviewCount>Free · on this device</small></summary>
+<p>Checks common website quality basics locally. No account, API key or paid AI service.</p>
+<button type=button id=scanPage>Review this page</button>
+<div id=reviewResults aria-live=polite><small>Preparing checks…</small></div>
 </details>
 <hr><b>INSPECTOR</b><p id=pick>Select an element</p>
 <div id=panel hidden>
@@ -100,6 +124,7 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 </div></details>
 <details id=imageTools class=tool-group hidden><summary>Image controls</summary>
 <label id=photoLabel for=photo>Image URL</label><input id=photo placeholder="https://…">
+<label id=altLabel for=altText>Image description (alt text)</label><input id=altText placeholder="Describe what this image shows">
 <label id=uploadLabel>Replace image<input type=file id=upload accept="image/png,image/jpeg,image/webp"></label>
 <div class=tool-grid><label>Image fit<select id=imgFit><option value=cover>Cover</option><option value=contain>Contain</option><option value=fill>Stretch</option><option value=none>Original</option><option value=scale-down>Scale down</option></select></label>
 <label>Image position<select id=imgPosition><option value=center>Centre</option><option value=top>Top</option><option value=bottom>Bottom</option><option value=left>Left</option><option value=right>Right</option></select></label></div>
@@ -221,6 +246,8 @@ function selectElement(el){
  $('photoLabel').hidden=$('photo').hidden=!hasImage
  $('uploadLabel').hidden=!hasImage
  $('upload').value=''
+ $('altLabel').hidden=$('altText').hidden=!isImage
+ $('altText').value=isImage?(el.getAttribute('alt')||''):''
  optionValue('family',style.fontFamily.split(',')[0].replace(/["']/g,'').trim())
  $('copy').disabled=isImage
  $('copy').placeholder=el.children.length?'Edits text inside this element, including nested spans.':'Edit this text'
@@ -366,6 +393,8 @@ $('duplicate').onclick=()=>change(el=>el.after(el.cloneNode(true)))
 $('remove').onclick=deleteSelectedElement
 $('apply').onclick=()=>{
  const changed=id=>$(id).value!==$(id).dataset.old
+ const dirty=['copy','link','family','font','weight','align','lineHeight','letterSpacing','decoration','transform','ink','paint','opacity','blend','filter','shadow','gradient','elemWidth','elemHeight','padding','margin','radius','borderWidth','borderColor','borderStyle','photo','altText','imgFit','imgPosition'].some(changed)
+ if(!dirty)return say('No changes to apply. Edit a value first.')
  const photo=$('photo').value.trim()
  if(changed('photo')&&!photo.startsWith('https://'))return say('Use an HTTPS image address.')
  if(changed('link')&&!validLink($('link').value))return say('Use an HTTPS, relative, mailto or telephone link.')
@@ -374,6 +403,11 @@ $('apply').onclick=()=>{
    const style=el.style
    if(changed('link'))el.closest('a')?.setAttribute('href',$('link').value)
    if(changed('copy')&&!$('copy').disabled)setDirectText(el,$('copy').value)
+   if(changed('altText')&&el.tagName==='IMG'){
+     const description=$('altText').value.trim()
+     if(description)el.setAttribute('alt',description)
+     else el.removeAttribute('alt')
+   }
    const props=[['family','font-family'],['weight','font-weight'],['align','text-align'],['decoration','text-decoration-line'],['transform','text-transform'],['blend','mix-blend-mode'],['filter','filter'],['borderStyle','border-style']]
    for(const [id,property] of props)if(changed(id)&&$(id).value)style.setProperty(property,$(id).value,'important')
    if(changed('imgFit'))style.setProperty(el.tagName==='IMG'?'object-fit':'background-size',$('imgFit').value,'important')
@@ -399,6 +433,9 @@ $('apply').onclick=()=>{
    }
  })
 }
+$('copy').addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('apply').click()}
+})
 $('save').onclick=()=>{
  const a=document.createElement('a')
  a.download='index.html'
@@ -623,7 +660,7 @@ $('addImageFile').onchange=()=>{
  reader.onload=()=>{
    const node=frame.contentDocument.createElement('img')
    node.src=reader.result
-   node.alt='New image'
+   node.alt=''
    node.style.cssText='display:block;max-width:100%;height:auto;margin:18px 0;border-radius:8px;'
    insertNewElement(node,'Image added.')
  }
@@ -729,9 +766,8 @@ function enableEditing(doc){
    suppress=false
    if(e.button!==0||!editMode)return
    if(moving){
-     const preferred=selected?.contains(e.target)&&selected!==doc.body?selected:null
      const resolved=resolveSelectionTarget(e.target)
-     const el=preferred||resolved||e.target.closest('article,section,div,header,footer,nav,main,aside,figure,li,button,a,img,h1,h2,h3,h4,h5,h6,p,span')||e.target
+     const el=(e.target===selected?selected:null)||resolved||e.target.closest('article,section,div,header,footer,nav,main,aside,figure,li,button,a,img,h1,h2,h3,h4,h5,h6,p,span')||e.target
      if(!doc.body.contains(el)||el===doc.body||el===doc.documentElement)return
      e.preventDefault()
      e.stopPropagation()
