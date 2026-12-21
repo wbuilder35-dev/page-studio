@@ -13,7 +13,7 @@ class TestStudio(unittest.TestCase):
     def test_editor_quality_tools_are_available(self):
         source=(visual.ROOT/'editor.html').read_text(encoding='utf-8')
         for marker in ('id=smartReview','function scanPage()','id=altText',
-                       'id=reviewResults','max-width:760px','data-review-action'):
+                       'id=reviewResults','id=decorative','id=restoreAuto','max-width:760px','data-review-action'):
             self.assertIn(marker,source)
 
     def test_autosave_requires_session_and_restores_project(self):
