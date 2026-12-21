@@ -981,21 +981,36 @@ function enableEditing(doc){
  doc.addEventListener('dblclick',e=>{
    const node=resolveSelectionTarget(e.target)
    if(!editMode||moving||!node||!editableText(node)||node.isContentEditable||node===doc.body||node===doc.documentElement)return
+   e.preventDefault()
+   e.stopPropagation()
    selectElement(node)
    const original=node.innerHTML
-   node.contentEditable='plaintext-only'
+   const originalText=node.textContent
+   node.setAttribute('contenteditable','true')
    node.focus()
-   doc.getSelection().selectAllChildren(node)
+   const selection=doc.getSelection()
+   const range=doc.createRange()
+   range.selectNodeContents(node)
+   selection.removeAllRanges()
+   selection.addRange(range)
    say('Edit the text directly. Press Enter to finish or Escape to cancel.')
    const keys=ev=>{
-     if(ev.key==='Escape'){node.innerHTML=original;ev.preventDefault();node.blur()}
-     if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();node.blur()}
+     if(ev.key==='Escape'){
+       node.innerHTML=original
+       ev.preventDefault()
+       node.blur()
+     }
+     if(ev.key==='Enter'&&!ev.shiftKey){
+       ev.preventDefault()
+       node.blur()
+     }
    }
    node.addEventListener('keydown',keys)
    node.addEventListener('blur',()=>{
      node.removeEventListener('keydown',keys)
+     const changed=node.innerHTML!==original||node.textContent!==originalText
      node.removeAttribute('contenteditable')
-     if(node.innerHTML!==original)change(()=>{})
+     if(changed)change(()=>{})
    },{once:true})
  },true)
  doc.addEventListener('click',e=>{
