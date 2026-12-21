@@ -36,20 +36,45 @@ def fetch(url, rendered=False):
             raise ValueError('Page exceeds 8 MB.')
         return data.decode(res.headers.get_content_charset() or 'utf-8','replace'), address(res.url)
 
+def responsive(value, resolve):
+    if 'data:' in value:
+        return ''
+    candidates = []
+    for part in re.split(r',', value):
+        bits = part.split()
+        if not bits or len(bits)>2 or (len(bits)==2 and not re.fullmatch(r'[0-9.]+[wx]',bits[1])):
+            continue
+        if bits[0].startswith('data:'):
+            continue
+        path=resolve(bits[0])
+        if path:
+            candidates.append(' '.join([path,*bits[1:]]))
+    return ', '.join(candidates)
+
 def prepare(data, url):
     doc = html.document_fromstring(data, parser=html.HTMLParser(remove_comments=True))
     base = urljoin(url, doc.xpath('//base/@href')[0] if doc.xpath('//base/@href') else '')
     for el in list(doc.iter()):
         tag = el.tag
-        if tag in 'script iframe frame frameset base meta object embed input textarea select template noscript source audio video foreignobject animate set'.split() or (tag=='link' and el.get('rel','').lower()!='stylesheet'):
+        if tag=='source' and el.xpath('ancestor::picture'):
+            # libxml may nest the fallback img inside the HTML5 void source.
+            for child in reversed(list(el)):
+                el.addnext(child)
+        if tag in 'script iframe frame frameset base meta object embed input textarea select template noscript audio video foreignobject animate set'.split() or (tag=='link' and el.get('rel','').lower()!='stylesheet'):
             el.drop_tree()
             continue
         if tag=='form':
             el.drop_tag()
             continue
         for key in list(el.attrib):
-            if key.startswith('on') or key in ('action','formaction','ping','srcdoc','srcset','contenteditable','autofocus','target','nonce','download','loading'):
+            if key.startswith('on') or key in ('action','formaction','ping','srcdoc','contenteditable','autofocus','target','nonce','download','loading'):
                 del el.attrib[key]
+        if 'srcset' in el.attrib:
+            choices=responsive(el.get('srcset'),lambda v:urljoin(base,v) if urljoin(base,v).startswith('https://') else '')
+            if choices:
+                el.set('srcset',choices)
+            else:
+                del el.attrib['srcset']
     doc.make_links_absolute(base, resolve_base_href=False)
     for el in doc.iter():
         for key in ('href','src','xlink:href'):
