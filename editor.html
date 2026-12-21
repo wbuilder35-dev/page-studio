@@ -231,8 +231,8 @@ function selectElement(el){
  $('borderWidth').value=Math.round(numeric(style.borderTopWidth))
  $('borderColor').value=colourHex(style.borderTopColor)
  optionValue('borderStyle',style.borderTopStyle,'')
- optionValue('imgFit',style.objectFit,'cover')
- const pos=style.objectPosition
+ optionValue('imgFit',isImage?style.objectFit:style.backgroundSize,'cover')
+ const pos=isImage?style.objectPosition:style.backgroundPosition
  optionValue('imgPosition',pos.includes('top')?'top':pos.includes('bottom')?'bottom':pos.includes('left')?'left':pos.includes('right')?'right':'center')
  const bgImageMatch=isBackgroundImage?style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/):null
  $('photo').value=isImage?(el.src?.startsWith('data:')?'':(el.src||'')):(bgImageMatch?bgImageMatch[1]:'')
