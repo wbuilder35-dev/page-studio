@@ -363,7 +363,7 @@ function handleEditorShortcut(e){
 }
 document.addEventListener('keydown',handleEditorShortcut,true)
 $('duplicate').onclick=()=>change(el=>el.after(el.cloneNode(true)))
-$('remove').onclick=()=>change(el=>el.remove())
+$('remove').onclick=deleteSelectedElement
 $('apply').onclick=()=>{
  const changed=id=>$(id).value!==$(id).dataset.old
  const photo=$('photo').value.trim()
