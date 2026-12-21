@@ -131,6 +131,7 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 <details id=imageTools class=tool-group hidden><summary>Image controls</summary>
 <label id=photoLabel for=photo>Image URL</label><input id=photo placeholder="https://…">
 <label id=altLabel for=altText>Image description (alt text)</label><input id=altText placeholder="Describe what this image shows">
+<label id=decorativeWrap><input type=checkbox id=decorative> Decorative image (no description needed)</label>
 <label id=uploadLabel>Replace image<input type=file id=upload accept="image/png,image/jpeg,image/webp"></label>
 <div class=tool-grid><label>Image fit<select id=imgFit><option value=cover>Cover</option><option value=contain>Contain</option><option value=fill>Stretch</option><option value=none>Original</option><option value=scale-down>Scale down</option></select></label>
 <label>Image position<select id=imgPosition><option value=center>Centre</option><option value=top>Top</option><option value=bottom>Bottom</option><option value=left>Left</option><option value=right>Right</option></select></label></div>
@@ -231,7 +232,8 @@ function optionValue(id,value,fallback=''){
  control.value=[...control.options].some(option=>option.value===wanted)?wanted:fallback
 }
 function snapshotInspector(){
- for(const field of document.querySelectorAll('aside input,aside textarea,aside select'))field.dataset.old=field.value
+ for(const field of document.querySelectorAll('aside input,aside textarea,aside select'))
+   field.dataset.old=field.type==='checkbox'?String(field.checked):field.value
 }
 function selectElement(el){
  clearSelection()
@@ -255,6 +257,9 @@ function selectElement(el){
  $('uploadLabel').hidden=!hasImage
  $('upload').value=''
  $('altLabel').hidden=$('altText').hidden=!isImage
+ $('decorativeWrap').hidden=!isImage
+ $('decorative').checked=isImage&&el.hasAttribute('alt')&&el.getAttribute('alt')===''
+ $('altText').disabled=!isImage||$('decorative').checked
  $('altText').value=isImage?(el.getAttribute('alt')||''):''
  optionValue('family',style.fontFamily.split(',')[0].replace(/["']/g,'').trim())
  $('copy').disabled=isImage
@@ -549,8 +554,8 @@ document.addEventListener('keydown',handleEditorShortcut,true)
 $('duplicate').onclick=()=>change(el=>el.after(el.cloneNode(true)))
 $('remove').onclick=deleteSelectedElement
 $('apply').onclick=()=>{
- const changed=id=>$(id).value!==$(id).dataset.old
- const dirty=['copy','link','family','font','weight','align','lineHeight','letterSpacing','decoration','transform','ink','paint','opacity','blend','filter','shadow','gradient','elemWidth','elemHeight','padding','margin','radius','borderWidth','borderColor','borderStyle','photo','altText','imgFit','imgPosition'].some(changed)
+ const changed=id=>$(id).type==='checkbox'?String($(id).checked)!==$(id).dataset.old:$(id).value!==$(id).dataset.old
+ const dirty=['copy','link','family','font','weight','align','lineHeight','letterSpacing','decoration','transform','ink','paint','opacity','blend','filter','shadow','gradient','elemWidth','elemHeight','padding','margin','radius','borderWidth','borderColor','borderStyle','photo','altText','decorative','imgFit','imgPosition'].some(changed)
  if(!dirty)return say('No changes to apply. Edit a value first.')
  const photo=$('photo').value.trim()
  if(changed('photo')&&!photo.startsWith('https://'))return say('Use an HTTPS image address.')
@@ -560,10 +565,13 @@ $('apply').onclick=()=>{
    const style=el.style
    if(changed('link'))el.closest('a')?.setAttribute('href',$('link').value)
    if(changed('copy')&&!$('copy').disabled)setDirectText(el,$('copy').value)
-   if(changed('altText')&&el.tagName==='IMG'){
-     const description=$('altText').value.trim()
-     if(description)el.setAttribute('alt',description)
-     else el.removeAttribute('alt')
+   if((changed('altText')||changed('decorative'))&&el.tagName==='IMG'){
+     if($('decorative').checked)el.setAttribute('alt','')
+     else{
+       const description=$('altText').value.trim()
+       if(description)el.setAttribute('alt',description)
+       else el.removeAttribute('alt')
+     }
    }
    const props=[['family','font-family'],['weight','font-weight'],['align','text-align'],['decoration','text-decoration-line'],['transform','text-transform'],['blend','mix-blend-mode'],['filter','filter'],['borderStyle','border-style']]
    for(const [id,property] of props)if(changed(id)&&$(id).value)style.setProperty(property,$(id).value,'important')
@@ -590,6 +598,13 @@ $('apply').onclick=()=>{
    }
  })
 }
+$('decorative').addEventListener('change',()=>{
+ if($('decorative').checked){$('altText').value='';$('altText').disabled=true}
+ else $('altText').disabled=false
+})
+$('altText').addEventListener('input',()=>{
+ if($('altText').value.trim())$('decorative').checked=false
+})
 $('copy').addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('apply').click()}
 })
