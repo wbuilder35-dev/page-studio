@@ -28,8 +28,9 @@ If the browser does not open automatically, copy the local URL printed in the te
 
 ## Build a multi-page project
 
-1. Paste the authorised public HTTPS address for your homepage and choose **Add page**. Page Studio imports only that URL; it does not crawl the rest of the site.
-2. Add each other page separately, such as Contact, About and Services. Use the visible page tabs to switch pages. The first imported page is labelled **Home**.
+1. Use the prominent **+ Add page** tab at the end of the page tabs. Choose **Import an existing page** to enter an authorised public HTTPS URL, or **Create a blank page** to start a new editable page without importing a website.
+2. The new page opens automatically and appears as its own tab above the preview. Click the tabs to switch between Home, About, Contact and other pages. The first page in the project is labelled **Home**.
+3. You can also paste a URL into the top URL field and choose **Import URL**. If you click **Import URL** without entering a URL, Page Studio opens the add-page chooser instead of silently doing nothing.
 3. Enter a project name and, optionally, your intended domain under **Site settings & domain**. The domain is used in export metadata; it is not registered or connected automatically.
 
 ## Edit the design
