@@ -44,6 +44,7 @@ class Designer(unittest.TestCase):
    browser.close()
    srv.shutdown()
 
+ @unittest.skipUnless(Path(os.getenv('CHROMIUM','/usr/bin/chromium')).is_file(),'Chromium required')
  def test_add_page_tab_workflow(self):
   fixture={'url':'https://garden.example/contact',
            'source':'<!doctype html><html><head><title>Contact</title></head><body><h1>Contact page</h1></body></html>'}
