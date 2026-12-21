@@ -54,8 +54,10 @@ class Designer(unittest.TestCase):
    h.click()
    wait_for_state('heading to be selected in the inspector',"""() =>
     document.querySelector('#panel')?.hidden===false &&
-    document.querySelector('#editTextInline')?.disabled===false
+    document.querySelector('#editTextInline')?.disabled===false &&
+    document.querySelector('#pick')?.textContent.startsWith('h1')
    """)
+   self.assertEqual(p.locator('#pick').inner_text().split('·')[0].strip(),'h1')
    p.click('#editTextInline')
    self.assertEqual(p.locator('#copy').input_value(),'Gardens made for living.')
    p.fill('#copy','A garden of your own.')
