@@ -8,7 +8,7 @@ import zipfile
 from urllib.parse import urljoin, urlsplit, urldefrag
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 from lxml import html
-from studio import address, fetch, prepare
+from studio import address, fetch, prepare, responsive
 
 def public(url):
     parts = urlsplit(address(url))
@@ -131,6 +131,8 @@ def bundle(pages,skipped):
                 if path.startswith('assets/'):
                     for k in ('crossorigin','integrity','referrerpolicy'):
                         el.attrib.pop(k,None)
+            for el in doc.xpath('//*[@srcset]'):
+                el.set('srcset',responsive(el.get('srcset'),lambda v:assets.get(v,base)))
             for el in doc.xpath('//style'):
                 el.text=assets.css(el.text or '',base)
             for el in doc.xpath('//*[@style]'):
