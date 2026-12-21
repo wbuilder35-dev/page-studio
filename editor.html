@@ -355,6 +355,9 @@ function installEditModeLock(doc){
  // handlers, so anchors, buttons and forms cannot trigger while editing.
  win.addEventListener('click',e=>{
    if(!editMode)return
+   // Ctrl-click is an intentional one-action pass-through, for example
+   // dismissing a cookie banner without unlocking the whole editor.
+   if(e.ctrlKey||e.metaKey)return
    const raw=e.target?.nodeType===1?e.target:e.target?.parentElement
    e.preventDefault()
    e.stopImmediatePropagation()
@@ -1157,6 +1160,7 @@ function enableEditing(doc){
    }
  },true)
  doc.addEventListener('click',e=>{
+   if((e.ctrlKey||e.metaKey)&&editMode)return
    if(suppress||e.target.isContentEditable){
      e.stopImmediatePropagation()
      suppress=false
@@ -1172,6 +1176,7 @@ function enableEditing(doc){
  let marquee=null
  doc.addEventListener('pointerdown',e=>{
    suppress=false
+   if(e.ctrlKey||e.metaKey)return
    if(e.button!==0||!editMode)return
    if(moving){
      const resolved=resolveSelectionTarget(e.target)
