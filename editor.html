@@ -204,12 +204,14 @@ const $=id=>document.getElementById(id), frame=document.querySelector('iframe')
 const say=s=>$('status').textContent=s
 let selected, historyList=[], index=-1, outline
 let beginTextEdit=()=>false
-let allowNextSiteClick=false, siteClickTimer=0
+let allowNextSiteClick=false, siteClickTimer=0, pointerOverPreview=false
 function armNextSiteClick(){
  allowNextSiteClick=true
  clearTimeout(siteClickTimer)
- siteClickTimer=setTimeout(()=>{allowNextSiteClick=false},2000)
+ siteClickTimer=setTimeout(()=>{allowNextSiteClick=false},900)
 }
+frame.addEventListener('pointerenter',()=>{pointerOverPreview=true})
+frame.addEventListener('pointerleave',()=>{pointerOverPreview=false})
 function hasControlOverride(event){
  return !!(event&&(event.ctrlKey||event.metaKey||
    (typeof event.getModifierState==='function'&&
@@ -407,7 +409,7 @@ function installEditModeLock(doc){
  },true)
 }
 window.addEventListener('keydown',e=>{
- if(editMode&&(e.key==='Control'||e.key==='Meta'))armNextSiteClick()
+ if(editMode&&pointerOverPreview&&(e.key==='Control'||e.key==='Meta'))armNextSiteClick()
 },true)
 function render(){
  clearSelection()
