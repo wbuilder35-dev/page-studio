@@ -1,0 +1,297 @@
+<!doctype html><meta charset=utf-8><title>Page Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui;color:#202632;background:#e8ebf1}
+header,nav,main{display:flex;align-items:center;gap:10px}header,nav{padding:12px 20px;background:white;border-bottom:1px solid #ddd}
+header{background:#172139;color:white}strong{font-size:19px;margin-right:18px}button,input,textarea,select{border:1px solid #ccd3df;border-radius:8px;padding:10px;background:white;font:inherit;color:#172139}
+button{cursor:pointer;font-weight:550}button:hover{background:#e2dcff}button:disabled{opacity:.5}#url,#status{flex:1}#capture,#apply{background:#5843dc;color:white;border:0}
+main{height:calc(100vh - 130px);align-items:stretch}iframe{background:white;border:0;margin:16px auto;max-width:100%;width:100%;box-shadow:0 3px 16px #15234818}
+section{flex:1;min-width:0;display:flex}aside{background:white;width:265px;padding:20px;overflow:auto}label{display:block;margin:16px 0 6px;color:#50596d}aside input,textarea,#apply{width:100%}textarea{resize:vertical}p,small{color:#606b81;line-height:1.55}#status{font-size:13px}#pick{color:#5843dc}aside button{margin-top:10px}
+body{background:#121c29;background-image:radial-gradient(#273344 1px,transparent 1px);background-size:16px 16px}
+header,nav,aside{background:#101923;color:#d8e4ee;border-color:#2d3948}
+header{height:68px}strong,#pick{color:#64ecd4}nav{height:58px;background:#192432}
+button,input,textarea,select{background:#202f40;color:#e4eef7;border-color:#35465a;font-size:13px}
+button:hover{background:#34465c}#capture,#apply,#zip{background:#64ecd4;color:#0a2427;font-weight:bold}
+label,p,small{color:#aabbd0}aside{width:278px;border-left:1px solid #314153}
+main{height:calc(100vh - 126px)}#status{color:#a7c0d5;overflow:auto;max-height:42px}
+iframe{border-radius:5px}section{padding:0 14px}#render{width:auto}header label{margin:0}
+#open{display:none}.file{cursor:pointer;color:#64ecd4}#code{width:100%;height:55vh;font:13px monospace}
+dialog{width:80%;background:#152333;color:white;border:1px solid #425064;border-radius:10px}
+dialog::backdrop{background:#08101acc}
+@media(max-width:1080px){header,nav{height:auto;flex-wrap:wrap}main{height:76vh}strong{font-size:15px}}
+</style>
+<header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Import site</button><button hidden id=stop>Stop</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export ZIP ↓</button></header>
+<nav><button id=undo>Undo</button><button id=redo>Redo</button><button id=source>HTML</button><button id=save>Save HTML</button><span id=status role=status>Click any element to start editing the example.</span><select id=size aria-label="Preview width"><option value="100%">Desktop</option><option value="768px">Tablet</option><option value="390px">Mobile</option></select></nav>
+<main><section><iframe title="Page preview" sandbox="allow-same-origin"></iframe></section>
+<aside><b>SITE / PAGES</b>
+<label>Page limit · 1 for a single page<input type=number id=limit min=1 max=500 value=50></label>
+<select style="width:100%" id=pages aria-label="Active page"><option>Example</option></select>
+<button id=project>Save project</button>
+<label class=file>Resume project<input hidden type=file id=resume accept=".json"></label><hr>
+<label for=titleField>Page title</label><input id=titleField>
+<button id=rename>Set title</button> <button id=add>Add section</button>
+<hr><b>INSPECTOR</b><p id=pick>Select an element</p>
+<div id=panel hidden>
+<label for=copy>Text</label><textarea rows=4 id=copy></textarea>
+<label for=ink>Text colour</label><input type=color id=ink>
+<label for=paint>Background</label><input type=color id=paint>
+<label for=font>Font size (px)</label><input type=number min=1 max=500 id=font>
+<label for=photo id=photoLabel>Image URL</label><input id=photo>
+<label id=linkLabel for=link>Link destination</label><input id=link>
+<label id=uploadLabel>Replace image<input type=file id=upload accept="image/png,image/jpeg,image/webp"></label>
+<button id=apply>Apply changes</button>
+<button id=parentBtn>Parent</button> <button id=up>↑ Move</button> <button id=down>↓ Move</button> <button id=duplicate>Duplicate</button> <button id=remove>Delete</button>
+</div><p>Import public HTTPS pages you own or have permission to copy. Use Parent to select a whole block before moving it.</p>
+<small>Save project to resume all pages. ZIP includes all imported pages and downloads assets. Switching pages resets undo. Check links before publishing.</small></aside></main>
+<dialog id=modal><h2>HTML source</h2><p>Scripts, forms and embeds are disabled. Only open your own trusted HTML.</p><textarea id=code></textarea><button id=cancel>Cancel</button> <button id=commit>Apply HTML</button></dialog>
+<script>
+const $=id=>document.getElementById(id), frame=document.querySelector('iframe')
+const say=s=>$('status').textContent=s
+let selected, historyList=[], index=-1, outline
+function clearSelection(){
+ if(selected){
+   if(outline===null)selected.removeAttribute('style')
+   else selected.setAttribute('style',outline)
+ }
+ selected=null
+ $('panel').hidden=true
+ $('pick').textContent='Select an element'
+}
+function selectElement(el){
+ clearSelection()
+ if(!el||el===frame.contentDocument.documentElement)return
+ selected=el
+ outline=el.getAttribute('style')
+ el.style.setProperty('outline','2px solid #7953ff','important')
+ $('panel').hidden=false
+ $('pick').textContent=el.tagName.toLowerCase()
+ const anchor=el.closest('a')
+ $('linkLabel').hidden=$('link').hidden=!anchor
+ $('link').value=anchor?.getAttribute('href')||''
+ $('uploadLabel').hidden=el.tagName!=='IMG'
+ $('upload').value=''
+ const style=frame.contentWindow.getComputedStyle(el)
+ const hex=s=>'#'+(s.match(/\d+/g)||["0","0","0"]).slice(0,3).map(x=>Number(x).toString(16).padStart(2,'0')).join('')
+ $('copy').disabled=!!el.children.length||el.tagName==='IMG'
+ $('copy').value=$('copy').disabled?'Select a text element':el.textContent
+ $('ink').value=hex(style.color)
+ $('paint').value=hex(style.backgroundColor)
+ $('font').value=parseFloat(style.fontSize)
+ $('photoLabel').hidden=$('photo').hidden=el.tagName!=='IMG'
+ $('photo').value=el.src||''
+ for(const field of document.querySelectorAll('aside input,textarea'))field.dataset.old=field.value
+ $('up').disabled=$('down').disabled=$('duplicate').disabled=$('remove').disabled=el===frame.contentDocument.body
+}
+function record(html){
+ historyList.splice(index+1)
+ historyList.push(html)
+ if(historyList.length>25)historyList.shift()
+ index=historyList.length-1
+ controls()
+}
+function controls(){
+ $('undo').disabled=index<=0
+ $('redo').disabled=index>=historyList.length-1
+}
+function render(){
+ clearSelection()
+ controls()
+ frame.srcdoc='<!doctype html>'+historyList[index]
+}
+frame.onload=()=>{
+ const doc=frame.contentDocument
+ $('titleField').value=doc.title
+ doc.addEventListener('mouseover',e=>{if(!selected)$('pick').textContent='Select / '+e.target.tagName.toLowerCase()})
+ doc.addEventListener('click',e=>{e.preventDefault();selectElement(e.target)},true)
+ for(const ev of ['auxclick','dragstart','submit'])doc.addEventListener(ev,e=>e.preventDefault(),true)
+}
+$('undo').onclick=()=>{index--;render()}
+$('redo').onclick=()=>{index++;render()}
+$('size').onchange=e=>frame.style.width=e.target.value
+$('parentBtn').onclick=()=>selectElement(selected.parentElement)
+function change(fn){
+ const el=selected
+ clearSelection()
+ fn(el)
+ record(frame.contentDocument.documentElement.outerHTML)
+ if(el.isConnected)selectElement(el)
+ say('Updated locally. Export to keep your changes.')
+}
+$('duplicate').onclick=()=>change(el=>el.after(el.cloneNode(true)))
+$('remove').onclick=()=>change(el=>el.remove())
+$('apply').onclick=()=>{
+ const changed=id=>$(id).value!==$(id).dataset.old
+ if(changed('photo')&&!/^https:\/\//i.test($('photo').value))return say('Use an HTTPS image address.')
+ if(changed('link')&&!validLink($('link').value))return say('Use an HTTPS, relative, mailto or telephone link.')
+ change(el=>{
+   if(changed('link'))el.closest('a').setAttribute('href',$('link').value)
+   if(changed('copy')&&!$('copy').disabled)el.textContent=$('copy').value
+   if(changed('ink'))el.style.setProperty('color',$('ink').value,'important')
+   if(changed('paint'))el.style.setProperty('background-color',$('paint').value,'important')
+   if(changed('font'))el.style.setProperty('font-size',$('font').value+'px','important')
+   if(changed('photo'))el.src=$('photo').value
+ })
+}
+$('save').onclick=()=>{
+ const a=document.createElement('a')
+ a.download='index.html'
+ a.href=URL.createObjectURL(new Blob(['<!doctype html>'+historyList[index]],{type:'text/html'}))
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function validLink(value){
+ try{return ['https:','mailto:','tel:'].includes(new URL(value,'https://example.org').protocol)}
+ catch{return false}
+}
+async function request(route,body){
+ const response=await fetch(route,{method:'POST',headers:{'X-Studio':'__SESSION__','Content-Type':'application/json'},body:JSON.stringify(body)})
+ if(!response.ok)throw Error(await response.text())
+ return response
+}
+let project=[], active=0, skipped=[], stop=false
+function stash(){
+ if(project.length)project[active].source=historyList[index]
+}
+function showPage(i){
+ active=i
+ historyList=[]
+ index=-1
+ record(project[i].source)
+ render()
+ $('pages').value=String(i)
+}
+function resetProject(list){
+ project=list
+ $('pages').replaceChildren(...list.map((p,i)=>new Option((i+1)+' · '+p.url.replace(/^https:\/\/[^/]+/,'') ,i)))
+ showPage(0)
+}
+$('pages').onchange=e=>{stash();showPage(Number(e.target.value))}
+$('stop').onclick=()=>{stop=true;say('Stopping after this page…')}
+function busy(value){
+ for(const id of ['capture','zip','pages','open','source','save','undo','redo','rename','add','project','resume'])$(id).disabled=value
+ $('panel').inert=value
+ frame.style.pointerEvents=value?'none':''
+ if(!value)controls()
+}
+$('capture').onclick=async()=>{
+ const start=$('url').value.trim()
+ if(!start)return say('Paste a website address first.')
+ if(project.length&&!confirm('Replace this project? Save your project first to keep it.'))return
+ const limit=Math.min(500,Math.max(1,Number($('limit').value)||1))
+ const renderJS=$('render').checked
+ const queue=new Set([start]), seen=new Map(), list=[], missed=[]
+ busy(true)
+ stop=false
+ $('stop').hidden=false
+ try{
+   for(const url of queue){
+     if(stop||list.length>=limit)break
+     if(seen.has(url))continue
+     say('Importing '+(list.length+1)+' · '+queue.size+' discovered · '+missed.length+' failed')
+     try{
+       const response=await request('/page',{url,render:renderJS,origin:list[0]?.url})
+       const item=await response.json()
+       seen.set(url,item)
+       if(seen.has(item.url)&&item.url!==url){
+         seen.get(item.url)?.aliases.push(url)
+         continue
+       }
+       seen.set(item.url,item)
+       item.aliases=[url]
+       list.push(item)
+       for(const link of item.links)queue.add(link)
+       delete item.links
+     }catch(e){
+       if(!list.length)throw e
+       missed.push('Skipped '+url+' · '+e.message)
+       seen.set(url,null)
+     }
+   }
+   if(!list.length)return
+   skipped=missed.concat([...queue].filter(u=>!seen.has(u)).map(u=>'Not imported: '+u))
+   resetProject(list)
+   say(list.length+' pages ready · '+skipped.length+' skipped. Select a page in the sidebar.')
+ }catch(e){say(e.message+' Try toggling Render JS.')}
+ finally{busy(false);$('stop').hidden=true}
+}
+$('url').onkeydown=e=>{if(e.key==='Enter')$('capture').click()}
+function download(blob,name){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(blob)
+ a.download=name
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function currentPages(){
+ stash()
+ return project.length?project:[{url:'https://example.invalid/',source:historyList[index]}]
+}
+$('project').onclick=()=>download(new Blob([JSON.stringify({pages:currentPages(),skipped})],{type:'application/json'}),'studio.json')
+$('resume').onchange=async()=>{
+ try{
+   const obj=JSON.parse(await $('resume').files[0].text())
+   if(!obj.pages?.length)throw Error('Missing pages')
+   const list=obj.pages.map(p=>({...p,source:clean(p.source)}))
+   skipped=obj.skipped||[]
+   resetProject(list)
+   say('Restored '+list.length+' pages.')
+ }catch(e){say('Cannot read project. '+e.message)}
+ finally{$('resume').value=''}
+}
+$('zip').onclick=async()=>{
+ busy(true)
+ say('Downloading assets and building ZIP…')
+ try{
+   const pages=currentPages()
+   const res=await request('/bundle',{pages,skipped})
+   download(await res.blob(),'sister-site.zip')
+   say(pages.length+' pages · '+res.headers.get('X-Assets')+' assets · '+res.headers.get('X-Failed')+' failed assets · '+skipped.length+' skipped pages. See REPORT.txt.')
+ }catch(e){say(e.message)}
+ finally{busy(false)}
+}
+$('up').onclick=()=>change(el=>el.previousElementSibling?.before(el))
+$('down').onclick=()=>change(el=>el.nextElementSibling?.after(el))
+$('rename').onclick=()=>change(()=>frame.contentDocument.title=$('titleField').value)
+$('add').onclick=()=>change(()=>{
+ const doc=frame.contentDocument
+ doc.body.insertAdjacentHTML('beforeend','<section style="padding:6vw;background:#f0f5fa;color:#132237"><h2>New section</h2><p>Click to edit this text.</p><a href="#contact">Get in touch</a></section>')
+ doc.body.lastElementChild.scrollIntoView()
+})
+$('upload').onchange=()=>{
+ const file=$('upload').files[0],target=selected
+ if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5000000)return say('Choose PNG, JPEG or WebP up to 5 MB.')
+ const reader=new FileReader()
+ reader.onload=()=>{if(selected===target)change(el=>el.src=reader.result)}
+ reader.readAsDataURL(file)
+}
+function clean(raw){
+ const doc=new DOMParser().parseFromString(raw,'text/html')
+ doc.querySelectorAll('script,base,meta,iframe,object,embed,template,input,textarea,select,source,link:not([rel="stylesheet"])').forEach(e=>e.remove())
+ doc.querySelectorAll('form').forEach(e=>e.replaceWith(...e.childNodes))
+ for(const e of doc.querySelectorAll('*')){
+   for(const attr of [...e.attributes]){
+     if(/^(on|ping|srcdoc|action|formaction|target)/i.test(attr.name)||(attr.localName==='href'&&!validLink(attr.value)))e.removeAttribute(attr.name)
+   }
+ }
+ doc.head.insertAdjacentHTML('afterbegin',`<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https:; img-src https: data:; font-src https: data:; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">`)
+ return doc.documentElement.outerHTML
+}
+function loadSource(raw){
+ record(clean(raw))
+ render()
+ say('Local page loaded.')
+}
+$('open').onchange=async()=>{
+ const file=$('open').files[0]
+ if(file){skipped=[]; resetProject([{url:'https://example.invalid/',source:clean(await file.text())}])}
+ $('open').value=''
+}
+$('source').onclick=()=>{$('code').value=historyList[index];$('modal').showModal()}
+$('cancel').onclick=()=>$('modal').close()
+$('commit').onclick=()=>{loadSource($('code').value);$('modal').close()}
+record(`<html><body style="margin:0;background:#f5f1e8;color:#153c35;font:16px system-ui;padding:6vw">
+<b>FIELD / STUDIO</b><hr style="margin:32px 0 12vh">
+<p>Independent landscape design • London</p>
+<h1 style="font:normal 10vw/.95 Georgia;margin:30px 0">Room to grow.</h1>
+<p>Quiet gardens for busy lives.</p><button style="background:#153c35;color:white;padding:18px 28px;border:0;border-radius:50px">Explore our work ↗</button></body></html>`)
+render()
+</script>
