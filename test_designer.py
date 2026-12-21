@@ -46,14 +46,14 @@ class Designer(unittest.TestCase):
    scroll=frame.locator('body').evaluate('(el)=>el.ownerDocument.defaultView.scrollY')
    self.assertEqual(scroll,0,'Top-page buttons must be selected, not activated')
 
-   frame.locator('#acceptCookies').evaluate("(el)=>el.addEventListener('click',e=>{el.dataset.ctrlSeen=String(e.ctrlKey);el.closest('#cookieBanner').remove()})")
+   frame.locator('#acceptCookies').evaluate("(el)=>el.addEventListener('click',e=>{el.ownerDocument.body.dataset.ctrlSeen=String(e.ctrlKey);el.closest('#cookieBanner').remove()})")
    page.keyboard.down('Control')
    frame.locator('#acceptCookies').click()
    page.keyboard.up('Control')
    page.wait_for_function("""() =>
     !document.querySelector('iframe')?.contentDocument?.querySelector('#cookieBanner')
    """)
-   self.assertEqual(frame.locator('#acceptCookies').get_attribute('data-ctrl-seen'),'true',
+   self.assertEqual(frame.locator('body').get_attribute('data-ctrl-seen'),'true',
                     'The cookie action must receive the Control modifier')
    self.assertEqual(page.locator('#editMode').get_attribute('aria-pressed'),'true',
                     'Ctrl-click must not switch the editor out of Edit mode')
