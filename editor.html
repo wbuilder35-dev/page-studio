@@ -41,12 +41,17 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 #pagebar>small{white-space:nowrap}
 @media(max-width:1200px){header,nav{flex-wrap:wrap;height:auto}#pagebar{flex-wrap:wrap}#pagebar>small{display:none}main{height:72vh}}
 </style>
-<header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Add page</button><button id=similar>Create similar</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export ZIP ↓</button></header>
+<header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Add page</button><button id=similar>Create similar</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export website ↓</button><button id=handoff>Export for AI editors ↓</button></header>
 <div id=pagebar><b>PROJECT PAGES</b><div id=pageTabs role=tablist aria-label="Project pages"></div><small>Choose Home or another imported page</small></div>
 <nav><button id=libraryBtn>Design library</button><button id=editMode aria-pressed=true>Edit mode: ON</button><button id=mode aria-pressed=false>Drag mode</button><button id=undo>Undo</button><button id=redo>Redo</button><button id=source>HTML</button><button id=save>Save HTML</button><span id=status role=status>Edit mode is ON. Click an element to select it; page actions are paused.</span><select id=size aria-label="Preview width"><option value="100%">Desktop</option><option value="768px">Tablet</option><option value="390px">Mobile</option></select></nav>
 <main><section><iframe title="Page preview" sandbox="allow-same-origin"></iframe></section>
 <aside><b>SITE / PAGES</b>
 <select style="width:100%" id=pages aria-label="Active page"><option>Example</option></select><button id=removePage disabled>Remove selected page</button>
+<details class=tool-group open id=siteSettings><summary>Site settings & domain</summary>
+<label for=siteName>Website / project name</label><input id=siteName placeholder="My website">
+<label for=siteDomain>Domain name (optional)</label><input id=siteDomain placeholder="example.com" autocomplete=off>
+<small>Added to the export as canonical URLs, sitemap and deployment notes. You still connect DNS at your hosting provider.</small>
+</details>
 <hr><b>INSPECTOR</b><p id=pick>Select an element</p>
 <div id=panel hidden>
 <label for=copy>Text</label><textarea rows=4 id=copy></textarea>
@@ -60,7 +65,7 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 <button id=apply>Apply changes</button>
 <button id=parentBtn>Parent</button> <button id=up>↑ Move</button> <button id=down>↓ Move</button> <button id=duplicate>Duplicate</button> <button id=remove>Delete</button>
 </div><hr><small>Add one page at a time. Start with the home page, then paste each extra page URL. All added pages stay together in this project.</small>
-<button id=project>Save project</button>
+<button id=project>Save editable project ↓</button>
 <label class=file>Resume project<input hidden type=file id=resume accept=".json"></label><hr>
 <label for=titleField>Page title</label><input id=titleField>
 <button id=rename>Set title</button> <button id=add>Add section</button>
@@ -327,7 +332,7 @@ $('removePage').onclick=()=>{
  say('Removed '+pageLabel(removed,0).replace(/^\\d+ · /,'')+' from this project. The source website is unchanged.')
 }
 function busy(value){
- for(const id of ['similar','libraryBtn','capture','zip','pages','open','source','save','undo','redo','rename','add','addText','addImage','project','resume'])$(id).disabled=value
+ for(const id of ['similar','libraryBtn','capture','zip','handoff','pages','open','source','save','undo','redo','rename','add','addText','addImage','project','resume'])$(id).disabled=value
  $('pageTabs').querySelectorAll('button').forEach(button=>button.disabled=value)
  $('removePage').disabled=value||project.length<2
  $('panel').inert=value
@@ -370,25 +375,62 @@ function currentPages(){
  stash()
  return project.length?project:[{url:'https://example.invalid/',source:historyList[index]}]
 }
-$('project').onclick=()=>download(new Blob([JSON.stringify({pages:currentPages(),skipped})],{type:'application/json'}),'studio.json')
+function projectTitle(){
+ return $('siteName').value.trim()||frame.contentDocument?.title||'Untitled website'
+}
+function projectDomain(){
+ let value=$('siteDomain').value.trim().toLowerCase()
+ value=value.replace('https://','').replace('http://','')
+ if(value.endsWith('/'))value=value.slice(0,-1)
+ if(!value)return ''
+ let parsed
+ try{parsed=new URL('https://'+value)}catch{throw Error('Enter a valid domain like example.com.')}
+ const labels=value.split('.')
+ if(parsed.hostname!==value||parsed.pathname!=='/'||parsed.port||!value.includes('.')||
+    !/^[a-z0-9.-]+$/i.test(value)||labels.some(label=>!label||label.startsWith('-')||label.endsWith('-'))||
+    !/^[a-z]{2,63}$/i.test(labels[labels.length-1]))
+   throw Error('Enter a domain like example.com, without a page path or port.')
+ return value
+}
+function projectData(){
+ return {format:'page-studio-project',version:2,site_title:projectTitle(),domain:projectDomain(),pages:currentPages(),skipped}
+}
+$('project').onclick=()=>{
+ try{download(new Blob([JSON.stringify(projectData(),null,2)],{type:'application/json'}),'page-studio-project.json');say('Editable project backup downloaded. Resume it later with Resume project.')}
+ catch(e){say(e.message)}
+}
 $('resume').onchange=async()=>{
  try{
    const obj=JSON.parse(await $('resume').files[0].text())
    if(!obj.pages?.length)throw Error('Missing pages')
    const list=obj.pages.map(p=>({...p,source:clean(p.source)}))
    skipped=obj.skipped||[]
+   $('siteName').value=obj.site_title||obj.name||''
+   $('siteDomain').value=obj.domain||obj.site_domain||''
    resetProject(list)
    say('Restored '+list.length+' pages.')
  }catch(e){say('Cannot read project. '+e.message)}
  finally{$('resume').value=''}
+}
+$('handoff').onclick=async()=>{
+ busy(true)
+ say('Preparing website source and AI handoff package…')
+ try{
+   const res=await request('/handoff',{pages:currentPages(),skipped,domain:projectDomain(),title:projectTitle()})
+   const filename=(projectTitle().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'website')+'-ai-handoff.zip'
+   download(await res.blob(),filename)
+   say('AI handoff downloaded. It includes the runnable website, editable project backup, source pages and editing brief.')
+ }catch(e){say(e.message)}
+ finally{busy(false)}
 }
 $('zip').onclick=async()=>{
  busy(true)
  say('Downloading assets and building ZIP…')
  try{
    const pages=currentPages()
-   const res=await request('/bundle',{pages,skipped})
-   download(await res.blob(),'sister-site.zip')
+   const res=await request('/bundle',{pages,skipped,domain:projectDomain(),title:projectTitle()})
+   const filename=(projectTitle().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'website')+'-website.zip'
+   download(await res.blob(),filename)
    say(pages.length+' pages · '+res.headers.get('X-Assets')+' assets · '+res.headers.get('X-Failed')+' failed assets · '+skipped.length+' skipped pages. See REPORT.txt.')
  }catch(e){say(e.message)}
  finally{busy(false)}
