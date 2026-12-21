@@ -55,12 +55,19 @@ class Designer(unittest.TestCase):
    scroll=frame.locator('body').evaluate('(el)=>el.ownerDocument.defaultView.scrollY')
    self.assertEqual(scroll,0,'Top-page buttons must be selected, not activated')
 
-   frame.locator('#acceptCookies').evaluate("(el)=>el.addEventListener('click',e=>{el.ownerDocument.body.dataset.ctrlSeen=String(e.ctrlKey);el.closest('#cookieBanner').remove()})")
+   frame.locator('#acceptCookies').evaluate("""el=>{
+    const body=el.ownerDocument.body, win=el.ownerDocument.defaultView
+    win.addEventListener('pointerdown',event=>body.dataset.pointerCtrl=String(event.ctrlKey),true)
+    el.addEventListener('click',event=>{
+     body.dataset.ctrlSeen=String(event.ctrlKey)
+     el.closest('#cookieBanner').remove()
+    })
+   }""")
    page.keyboard.down('Control')
    frame.locator('#acceptCookies').click()
    page.keyboard.up('Control')
    page.wait_for_timeout(300)
-   cookie_state=frame.locator('body').evaluate("(el)=>({ctrlSeen:el.dataset.ctrlSeen||null,banner:!!el.querySelector('#cookieBanner')})")
+   cookie_state=frame.locator('body').evaluate("(el)=>({pointerCtrl:el.dataset.pointerCtrl||null,ctrlSeen:el.dataset.ctrlSeen||null,banner:!!el.querySelector('#cookieBanner')})")
    self.assertFalse(cookie_state['banner'],
                     'Ctrl-click should activate the cookie button. State: '+str(cookie_state))
    self.assertEqual(cookie_state['ctrlSeen'],'true',
