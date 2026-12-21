@@ -1,0 +1,80 @@
+"""Kali launcher for the local visual studio."""
+import io
+import json
+import secrets
+import webbrowser
+import zipfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from lxml import html
+from studio import address, fetch, prepare, safe
+
+ROOT = Path(__file__).resolve().parent
+TOKEN = secrets.token_urlsafe(32)
+
+def capture(url, render):
+    url = url.strip()
+    if '://' not in url:
+        url = 'https://' + url
+    data, final = fetch(address(url), render)
+    return html.tostring(prepare(data, final), encoding='unicode')
+
+def package(source):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr('index.html', source)
+        archive.writestr('README.txt', 'Open index.html to preview. Review all links and replace remote assets before publishing. This static export has no backend.')
+    return out.getvalue()
+
+class Studio(BaseHTTPRequestHandler):
+    def reply(self, content, mime='text/plain', status=200):
+        if isinstance(content, str):
+            content = content.encode()
+        self.send_response(status)
+        self.send_header('Content-Type', mime+'; charset=utf-8')
+        self.send_header('Content-Length', str(len(content)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Frame-Options', 'DENY')
+        self.send_header('Referrer-Policy', 'no-referrer')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.end_headers()
+        self.wfile.write(content)
+
+    def do_GET(self):
+        if self.headers.get('Host') != self.server.host or self.path != '/':
+            return self.reply('Missing',status=404)
+        page = (ROOT/'editor.html').read_text(encoding='utf-8')
+        self.reply(page.replace('__SESSION__',TOKEN),'text/html')
+
+    def do_POST(self):
+        if (self.headers.get('Host') != self.server.host or
+            self.headers.get('Origin') != 'http://'+self.server.host or
+            self.headers.get('X-Studio') != TOKEN):
+            return self.reply('Forbidden',status=403)
+        try:
+            length = int(self.headers.get('Content-Length','0'))
+            if not 0 < length <= 32000000:
+                raise ValueError('Maximum project size is 32 MB.')
+            req = json.loads(self.rfile.read(length))
+            if self.path == '/capture':
+                return self.reply(capture(req['url'],req['render'] is True))
+            if self.path == '/zip':
+                return self.reply(package(req['source']),'application/zip')
+            self.reply('Missing',status=404)
+        except Exception as exc:
+            self.reply(safe(exc)[:360],status=400)
+
+def server():
+    httpd = ThreadingHTTPServer(('127.0.0.1',0),Studio)
+    httpd.host = '127.0.0.1:'+str(httpd.server_port)
+    return httpd
+
+if __name__ == '__main__':
+    with server() as httpd:
+        url='http://'+httpd.host+'/'
+        print('\n  ◩  PAGE STUDIO    /    LOCAL WORKSPACE\n\n ',url,'\n  Ctrl+C to close after exporting.\n',flush=True)
+        webbrowser.open(url)
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            pass
