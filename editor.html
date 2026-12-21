@@ -142,6 +142,8 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 <div class=action-row><button id=parentBtn>Parent</button><button id=up>↑ Move</button><button id=down>↓ Move</button><button id=duplicate>Duplicate</button><button id=remove>Delete</button></div>
 </div><hr><small>Add one page at a time. Start with the home page, then paste each extra page URL. All added pages stay together in this project.</small>
 <button id=project>Save editable project ↓</button>
+<button id=restoreAuto type=button disabled>Restore last auto-save</button>
+<small id=autoStatus role=status>Changes are saved privately on this computer while you edit.</small>
 <label class=file>Resume project<input hidden type=file id=resume accept=".json"></label><hr>
 <label for=titleField>Page title</label><input id=titleField>
 <button id=rename>Set title</button> <button id=add>Add section</button>
@@ -509,6 +511,7 @@ function pasteCopiedElement(){
  selectElement(clone)
  say('Box pasted. Ctrl+Z undoes the paste.')
  if(typeof stash==='function')stash()
+ scanPage()
  return true
 }
 function handleEditorShortcut(e){
@@ -606,9 +609,63 @@ async function request(route,body){
  return response
 }
 let project=[], active=0, skipped=[]
+let autosaveTimer=null, autosaveAvailable=false
+function scheduleAutosave(){
+ if(index<0)return
+ if(project.length)project[active].source=historyList[index]
+ const pages=project.length?project:[{url:'https://example.invalid/',source:historyList[index]}]
+ const payload={format:'page-studio-project',version:2,site_title:projectTitle(),
+   domain:$('siteDomain').value.trim(),pages,skipped}
+ clearTimeout(autosaveTimer)
+ $('autoStatus').textContent='Saving changes on this computer…'
+ autosaveTimer=setTimeout(async()=>{
+   try{
+     await request('/autosave',{project:payload})
+     autosaveAvailable=true
+     $('restoreAuto').disabled=false
+     $('autoStatus').textContent='Auto-saved privately on this computer.'
+   }catch(e){
+     $('autoStatus').textContent='Auto-save unavailable: '+e.message
+   }
+ },850)
+}
 function stash(){
  if(project.length)project[active].source=historyList[index]
+ scheduleAutosave()
 }
+async function checkAutosave(){
+ try{
+   const response=await fetch('/autosave',{headers:{'X-Studio':'__SESSION__'}})
+   if(!response.ok)throw Error(await response.text())
+   const state=await response.json()
+   autosaveAvailable=!!(state.exists&&state.project?.pages?.length)
+   $('restoreAuto').disabled=!autosaveAvailable
+   $('autoStatus').textContent=autosaveAvailable
+     ?'A previous auto-save is available on this computer.'
+     :'Edits are auto-saved privately on this computer.'
+ }catch(e){
+   $('autoStatus').textContent='Local auto-save could not be checked: '+e.message
+ }
+}
+async function restoreAutosave(){
+ try{
+   const response=await fetch('/autosave',{headers:{'X-Studio':'__SESSION__'}})
+   if(!response.ok)throw Error(await response.text())
+   const state=await response.json()
+   if(!state.exists||!state.project?.pages?.length)throw Error('No local auto-save was found.')
+   if(project.length&&!confirm('Restore the last auto-saved project? This replaces the project currently open in the editor.'))return
+   const saved=state.project
+   const list=saved.pages.map(p=>({...p,source:clean(p.source)}))
+   skipped=Array.isArray(saved.skipped)?saved.skipped:[]
+   $('siteName').value=saved.site_title||''
+   $('siteDomain').value=saved.domain||''
+   resetProject(list)
+   say('Restored '+list.length+' page(s) from the private local auto-save.')
+ }catch(e){say('Could not restore auto-save. '+e.message)}
+}
+$('restoreAuto').onclick=restoreAutosave
+$('siteName').addEventListener('input',scheduleAutosave)
+$('siteDomain').addEventListener('input',scheduleAutosave)
 function showPage(i){
  active=i
  historyList=[]
@@ -617,6 +674,7 @@ function showPage(i){
  render()
  $('pages').value=String(i)
  renderPageTabs()
+ scheduleAutosave()
 }
 function pageLabel(p,i){
  try{
@@ -663,7 +721,7 @@ $('removePage').onclick=()=>{
  say('Removed '+pageLabel(removed,0).replace(/^\\d+ · /,'')+' from this project. The source website is unchanged.')
 }
 function busy(value){
- for(const id of ['similar','libraryBtn','capture','zip','handoff','pages','open','source','save','undo','redo','rename','add','addText','addImage','project','resume','siteName','siteDomain'])$(id).disabled=value
+ for(const id of ['similar','libraryBtn','capture','zip','handoff','pages','open','source','save','undo','redo','rename','add','addText','addImage','project','restoreAuto','resume','siteName','siteDomain'])$(id).disabled=value
  $('pageTabs').querySelectorAll('button').forEach(button=>button.disabled=value)
  $('removePage').disabled=value||project.length<2
  $('panel').inert=value
@@ -793,6 +851,7 @@ function insertNewElement(node,message){
  node.scrollIntoView({block:'nearest',behavior:'smooth'})
  say(message+' Use the inspector to edit it. Export to keep your changes.')
  stash()
+ scanPage()
 }
 $('addText').onclick=()=>{
  const node=frame.contentDocument.createElement('p')
@@ -1170,4 +1229,5 @@ record(`<html><body style="margin:0;background:#f5f1e8;color:#153c35;font:16px s
 <h1 style="font:normal 10vw/.95 Georgia;margin:30px 0">Room to grow.</h1>
 <p>Quiet gardens for busy lives.</p><button style="background:#153c35;color:white;padding:18px 28px;border:0;border-radius:50px">Explore our work →</button></body></html>`)
 render()
+checkAutosave()
 </script>
