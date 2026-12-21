@@ -4,6 +4,15 @@ from unittest.mock import patch
 from playwright.sync_api import sync_playwright
 import visual,os
 
+def open_studio(page, url):
+    """Open the local editor without waiting for remote preview assets to finish."""
+    page.set_default_timeout(15000)
+    page.set_default_navigation_timeout(20000)
+    page.goto(url, wait_until='domcontentloaded', timeout=20000)
+    page.locator('#editMode').wait_for(state='visible')
+    page.locator('iframe').wait_for(state='attached')
+
+
 class Designer(unittest.TestCase):
  @unittest.skipUnless(Path(os.getenv('CHROMIUM','/usr/bin/chromium')).is_file(),'Chromium required')
  def test_edit_mode_locks_site_navigation_until_preview(self):
@@ -27,7 +36,7 @@ class Designer(unittest.TestCase):
    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
    page=browser.new_page(viewport={'width':1440,'height':900})
    page.set_default_timeout(10000)
-   page.goto('http://'+srv.host)
+   open_studio(page,'http://'+srv.host)
    # The fixture is returned by the mocked /page endpoint; import it before
    # querying its links and buttons inside the preview iframe.
    page.fill('#url',fixture['url'])
@@ -84,7 +93,7 @@ class Designer(unittest.TestCase):
    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
    page=browser.new_page(viewport={'width':1440,'height':900})
    page.set_default_timeout(10000)
-   page.goto('http://'+srv.host)
+   open_studio(page,'http://'+srv.host)
    self.assertTrue(page.locator('#addPageTab').is_visible())
    self.assertEqual(page.locator('#pageTabs [role="tab"]').count(),0)
    page.click('#capture')
@@ -146,7 +155,7 @@ class Designer(unittest.TestCase):
      }""")
      print('\n[Page Studio test] FAILED STEP: '+label+'\n[Page Studio test] Browser state: '+str(state),flush=True)
      raise AssertionError('Timed out waiting for '+label+'. Current browser state: '+str(state)) from exc
-   p.goto('http://'+srv.host)
+   open_studio(p,'http://'+srv.host)
    p.fill('#url','https://garden.example/')
    p.click('#similar')
    p.fill('#brand','Greenfold')
