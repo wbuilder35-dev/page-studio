@@ -21,7 +21,10 @@ class Designer(unittest.TestCase):
    <header style="height:90px;padding:20px;position:sticky;top:0;background:#ddd">
     <a id="jump" href="#services">Services</a>
     <button id="topButton" type="button">Top action</button>
-    <div id="cookieBanner"><button id="acceptCookies" type="button">Accept cookies</button></div>
+    <div id="cookieBanner" style="position:fixed;right:16px;bottom:16px;width:360px;padding:20px;background:#fff;border:1px solid #aaa;z-index:9999">
+     <p>We use cookies to improve your experience.</p>
+     <button id="acceptCookies" type="button">Accept cookies</button>
+    </div>
    </header>
    <main style="height:1500px;padding-top:1100px">
     <section id="services" style="height:400px;background:#eee"><h1>Services section</h1></section>
@@ -55,25 +58,23 @@ class Designer(unittest.TestCase):
    scroll=frame.locator('body').evaluate('(el)=>el.ownerDocument.defaultView.scrollY')
    self.assertEqual(scroll,0,'Top-page buttons must be selected, not activated')
 
-   frame.locator('#acceptCookies').evaluate("""el=>{
-    const body=el.ownerDocument.body
-    el.addEventListener('click',event=>{
-     body.dataset.clickRan='true'
-     body.dataset.ctrlSeen=String(event.ctrlKey)
-     el.closest('#cookieBanner').remove()
-    })
-   }""")
    page.keyboard.down('Control')
    frame.locator('#acceptCookies').click()
    page.keyboard.up('Control')
-   page.wait_for_timeout(300)
-   cookie_state=frame.locator('body').evaluate("(el)=>({clickRan:el.dataset.clickRan||null,ctrlSeen:el.dataset.ctrlSeen||null,banner:!!el.querySelector('#cookieBanner')})")
-   self.assertFalse(cookie_state['banner'],
-                    'Ctrl-click should activate the cookie button. State: '+str(cookie_state))
-   self.assertEqual(cookie_state['clickRan'],'true',
-                    'The cookie button handler must run while Control is held. State: '+str(cookie_state))
+   page.wait_for_function("""() =>
+    !document.querySelector('iframe')?.contentDocument?.querySelector('#cookieBanner')
+   """)
    self.assertEqual(page.locator('#editMode').get_attribute('aria-pressed'),'true',
-                    'Ctrl-click must not switch the editor out of Edit mode')
+                    'Ctrl-click must keep Edit mode active')
+   self.assertIn('does not submit consent',page.locator('#status').inner_text())
+   page.click('#undo')
+   page.wait_for_function("""() =>
+    !!document.querySelector('iframe')?.contentDocument?.querySelector('#cookieBanner')
+   """)
+   page.click('#redo')
+   page.wait_for_function("""() =>
+    !document.querySelector('iframe')?.contentDocument?.querySelector('#cookieBanner')
+   """)
 
    frame.locator('#jump').click()
    page.wait_for_function("""() =>
