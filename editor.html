@@ -59,9 +59,22 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 #pagebar{display:flex;align-items:center;gap:14px;min-height:48px;padding:7px 14px;background:#14202c;border-bottom:1px solid #314153;color:#d8e4ee}
 #pagebar>b{font:600 11px monospace;letter-spacing:1.3px;color:#84a6bc;white-space:nowrap}
 #pageTabs{display:flex;align-items:center;gap:7px;overflow-x:auto;flex:1;min-width:0}
-#pageTabs .page-tab{white-space:nowrap;margin:0;padding:7px 13px;border-radius:7px;background:#202f40;color:#d8e4ee;border:1px solid #35465a}
-#pageTabs .page-tab[aria-current=page]{background:#64ecd4;color:#0a2427;border-color:#64ecd4;font-weight:750}
+#pageTabs .page-tab{white-space:nowrap;margin:0;padding:10px 17px;min-height:40px;border-radius:8px;background:#202f40;color:#d8e4ee;border:1px solid #35465a;font-weight:650}
+#pageTabs .page-tab[aria-current=page]{background:#64ecd4;color:#0a2427;border-color:#64ecd4;font-weight:800;box-shadow:0 0 0 2px #64ecd455}
+#pageTabs .add-page-tab{white-space:nowrap;margin:0;padding:10px 18px;min-height:40px;border:2px dashed #64ecd4;background:#173440;color:#8ff8e4;font-weight:800;border-radius:8px}
+#pageTabs .add-page-tab:hover{background:#24515a;color:white}
 #pagebar>small{white-space:nowrap}
+.add-page-dialog{width:min(760px,94vw);padding:24px}
+.add-page-dialog h2{margin:0 0 6px;color:#e5f1fa}
+.add-page-dialog>p{margin:4px 0 18px}
+.add-page-options{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.add-page-choice{border:1px solid #425469;border-radius:12px;background:#1b2a3a;padding:16px;min-width:0}
+.add-page-choice h3{margin:0 0 7px;font-size:15px;color:#dce9f4}
+.add-page-choice p{font-size:12px;min-height:38px}
+.add-page-choice input:not([type=checkbox]){width:100%;margin:6px 0}
+.add-page-choice button{width:100%;margin-top:10px}
+.add-page-dialog .dialog-actions{display:flex;justify-content:flex-end;margin-top:18px}
+@media(max-width:560px){.add-page-options{grid-template-columns:1fr}.add-page-choice p{min-height:0}}
 @media(max-width:1200px){header,nav{flex-wrap:wrap;height:auto}#pagebar{flex-wrap:wrap}#pagebar>small{display:none}main{height:72vh}}
 @media(max-width:760px){
  body{min-width:320px}
@@ -82,8 +95,8 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
  .tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
-<header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Add page</button><button id=similar>Create similar</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export website ↓</button><button id=handoff>Export for AI editors ↓</button></header>
-<div id=pagebar><b>PROJECT PAGES</b><div id=pageTabs role=tablist aria-label="Project pages"></div><small>Choose Home or another imported page</small></div>
+<header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Import URL</button><button id=similar>Create similar</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export website ↓</button><button id=handoff>Export for AI editors ↓</button></header>
+<div id=pagebar><b>PROJECT PAGES</b><div id=pageTabs role=tablist aria-label="Project pages"></div><small id=pageHint aria-live=polite>Choose a page tab or add a page</small></div>
 <nav><button id=libraryBtn>Design library</button><button id=editMode aria-pressed=true>Edit mode: ON</button><label id=targetWrap>Target <select id=selectMode aria-label="Selection target"><option value=any>Any</option><option value=text>Text</option><option value=image>Image</option><option value=box>Box</option></select></label><button id=mode aria-pressed=false>Drag mode</button><button id=undo>Undo</button><button id=redo>Redo</button><button id=source>HTML</button><button id=save>Save HTML</button><span id=status role=status>Edit mode is ON. Click an element to select it; page actions are paused.</span><select id=size aria-label="Preview width"><option value="100%">Desktop</option><option value="768px">Tablet</option><option value="390px">Mobile</option></select></nav>
 <main><section><iframe title="Page preview" sandbox="allow-same-origin"></iframe></section>
 <aside><b>SITE / PAGES</b>
@@ -155,6 +168,28 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 <input hidden type=file id=addImageFile accept="image/png,image/jpeg,image/webp">
 <p>Add public HTTPS pages you own or have permission to copy, one URL at a time. Use Parent to select a whole block before moving it.</p>
 <small>Save project to resume all pages. ZIP includes all imported pages and downloads assets. Switching pages resets undo. Check links before publishing.</small></aside></main>
+<dialog id=addPageDialog class=add-page-dialog aria-labelledby=addPageTitle>
+<h2 id=addPageTitle>Add a page to this project</h2>
+<p>Each page you add gets its own visible tab above the preview. Choose how you want to start.</p>
+<div class=add-page-options>
+<section class=add-page-choice>
+<h3>Import an existing page</h3>
+<p>Bring in a public page you own or have permission to edit.</p>
+<label for=addPageUrl>Page URL</label>
+<input id=addPageUrl type=url placeholder="https://example.com/about">
+<label><input type=checkbox id=addPageRender checked> Render JavaScript</label>
+<button type=button id=confirmImportPage>Import page into project</button>
+</section>
+<section class=add-page-choice>
+<h3>Create a blank page</h3>
+<p>Start with an editable page and add your own headings, text and sections.</p>
+<label for=blankPageName>Page name</label>
+<input id=blankPageName value="New page" maxlength=70>
+<button type=button id=createBlankPage>Create blank page</button>
+</section>
+</div>
+<div class=dialog-actions><button type=button id=closeAddPage>Cancel</button></div>
+</dialog>
 <dialog id=library><button id=dismiss>Close</button><h2>Design library</h2>
 <p>Choose a starting style or save the current page’s colours, type and layout. Designs stay on this computer.</p>
 <button id=saveStyle>+ Save current style</button> <span id=libNote role=status></span>
@@ -722,11 +757,19 @@ function renderPageTabs(){
    const label=pageLabel(p,i).replace(/^\\d+ · /,'')
    tab.textContent=i===0?'Home':label
    tab.title=pageLabel(p,i)
+   tab.dataset.pageIndex=String(i)
    tab.disabled=false
    tab.onclick=()=>{if(i!==active){stash();showPage(i)}}
    return tab
  })
- $('pageTabs').replaceChildren(...tabs)
+ const add=document.createElement('button')
+ add.type='button'
+ add.className='add-page-tab'
+ add.textContent='+ Add page'
+ add.setAttribute('aria-label','Add a page to this project')
+ add.onclick=openAddPageDialog
+ $('pageTabs').replaceChildren(...tabs,add)
+ $('pageHint').textContent=project.length+' page'+(project.length===1?'':'s')+' · Select a tab or use + Add page'
 }
 function refreshPageList(){
  $('pages').replaceChildren(...project.map((p,i)=>new Option(i===0?'Home · '+pageLabel(p,i).replace(/^\\d+ · /,''):pageLabel(p,i),i)))
@@ -750,16 +793,66 @@ $('removePage').onclick=()=>{
  say('Removed '+pageLabel(removed,0).replace(/^\\d+ · /,'')+' from this project. The source website is unchanged.')
 }
 function busy(value){
- for(const id of ['similar','libraryBtn','capture','zip','handoff','pages','open','source','save','undo','redo','rename','add','addText','addImage','project','restoreAuto','resume','siteName','siteDomain'])$(id).disabled=value
+ for(const id of ['similar','libraryBtn','capture','zip','handoff','pages','open','source','save','undo','redo','rename','add','addText','addImage','project','restoreAuto','resume','siteName','siteDomain','confirmImportPage','createBlankPage','addPageUrl','blankPageName'])$(id).disabled=value
  $('pageTabs').querySelectorAll('button').forEach(button=>button.disabled=value)
  $('removePage').disabled=value||project.length<2
  $('panel').inert=value
  frame.style.pointerEvents=value?'none':''
  if(!value)controls()
 }
+function openAddPageDialog(){
+ if(!$('addPageDialog').open){
+   $('addPageUrl').value=$('url').value.trim()
+   $('addPageDialog').showModal()
+   if(!$('addPageUrl').value)$('addPageUrl').focus()
+   else $('blankPageName').focus()
+ }
+}
+$('addPageTab').onclick=openAddPageDialog
+$('closeAddPage').onclick=()=>$('addPageDialog').close()
+$('confirmImportPage').onclick=()=>{
+ const value=$('addPageUrl').value.trim()
+ if(!value){
+   say('Enter the page URL you want to import, or choose Create blank page.')
+   $('addPageUrl').focus()
+   return
+ }
+ $('url').value=value
+ $('render').checked=$('addPageRender').checked
+ $('addPageDialog').close()
+ $('capture').click()
+}
+function createBlankPage(){
+ const title=$('blankPageName').value.trim()||'New page'
+ const escaped=title.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
+ const slug=title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,45)||'new-page'
+ const id=typeof crypto.randomUUID==='function'?crypto.randomUUID().slice(0,8):String(Date.now())
+ const source=clean(`<!doctype html><html><head><meta charset="utf-8"><title>${escaped}</title></head><body style="margin:0;background:#f5f7fa;color:#182538;font:16px/1.6 system-ui">
+ <header style="padding:24px 6vw;background:#182538;color:white"><strong style="font-size:20px">${escaped}</strong></header>
+ <main style="max-width:1000px;margin:0 auto;padding:8vw 6vw">
+ <p style="color:#64748b;margin:0 0 14px">YOUR WEBSITE · NEW PAGE</p>
+ <h1 style="font-size:clamp(36px,6vw,64px);line-height:1.08;margin:0 0 18px">${escaped}</h1>
+ <p>Select this text in the preview and use the Inspector to write your own introduction.</p>
+ <section style="margin-top:44px;padding:28px;background:white;border:1px solid #e2e8f0;border-radius:14px">
+ <h2>New section</h2><p>Add your content, images and calls to action here.</p>
+ </section></main></body></html>`)
+ const item={url:'https://example.invalid/'+slug+'-'+id,source,aliases:[]}
+ stash()
+ project.push(item)
+ refreshPageList()
+ showPage(project.length-1)
+ $('addPageDialog').close()
+ $('url').value=''
+ say('Created "'+title+'". Its new tab is selected and ready to edit.')
+}
+$('createBlankPage').onclick=createBlankPage
 $('capture').onclick=async()=>{
  const start=$('url').value.trim()
- if(!start)return say('Paste a page URL first.')
+ if(!start){
+   openAddPageDialog()
+   say('Choose + Add page to import a URL or create a blank page.')
+   return
+ }
  stash()
  busy(true)
  say('Importing this page only…')
