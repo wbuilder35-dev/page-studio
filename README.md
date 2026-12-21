@@ -1,5 +1,10 @@
-# Page Studio • Visual editor for Kali
-Start from a regular Kali terminal. The editor opens in your browser on a temporary loopback address. Keep the terminal open until you finish saving. No extension or cloud account is needed after cloning.
+# Page Studio — visual website editor for Kali
+
+Page Studio runs locally in your browser. Keep the Kali terminal open while editing. It does not need a cloud account after cloning.
+
+## Install or update
+
+First install:
 
 ```bash
 sudo apt update
@@ -11,23 +16,86 @@ python3 -m venv .venv
 .venv/bin/python visual.py
 ```
 
-For an existing clone, run `git fetch origin`, then `git switch main && git pull --ff-only` and `.venv/bin/python visual.py`. If the browser does not open, copy the printed local URL. The original text editor remains available through studio.py.
+For an existing copy, update it with:
 
-## Make a sister site
+```bash
+cd page-studio
+git pull --ff-only
+.venv/bin/python visual.py
+```
 
-1. Paste the authorised public HTTPS URL for the page you want, then choose **Add page**. Page Studio imports only that URL; it does not crawl links or automatically download the rest of the site. Start with the home page, then paste each additional page URL (for example, the Contact page) and add it separately. Render JS uses system Chromium; turn it off for faster static imports when the page does not need JavaScript.
-2. Use the **Site / Pages** list to switch between imported pages. The list uses each page's title. **Remove selected page** removes it from the current project only; it does not change the source website. Click an element in the preview to select it, then use the Inspector to change its direct text, typeface, colours, size, image URL or link. **Edit mode: ON** blocks links and button actions so clicks select elements for editing. Switch to **Preview mode: ON** to interact with the page without editing it. Turn on **Drag mode** to grab a selected box and move it freely around the page; its position is saved with the page. Turn Drag mode off when finished. The project page tabs stay visible above the editor; the first imported page is labelled **Home**. In Edit mode, drag a rectangle around a nested item to select the smallest box that fits that area; a wider rectangle can select its containing group. Click a nested item directly for a precise selection. This is separate from Drag mode, which moves the selected box. Click an element once to select its box. Press **Delete** to remove it, **Ctrl+C** to copy it, **Ctrl+V** to paste a copy, **Ctrl+Z** to undo, and **Ctrl+Y** (or **Ctrl+Shift+Z**) to redo. These editor shortcuts are suspended while typing in Inspector fields; **Ctrl+X** cuts the selected box. Text edits preserve nested elements. Use **Add text** to insert a new paragraph and **Add image** to upload a PNG, JPEG or WebP image (up to 5 MB). **Add section** inserts a starter section. Apply changes before switching pages. Switching resets undo. Save project downloads a JSON file containing all editable pages. Resume project opens it again. Save HTML only saves the active page.
-3. Choose Export ZIP while online. Extract the whole archive. Start at index.html and review REPORT.txt for skipped pages, online links and asset failures. For browser font restrictions, run `python3 -m http.server 8000 --bind 127.0.0.1` in the extracted folder and visit http://127.0.0.1:8000/.
-4. Check links, contact details and content rights before publishing. The original site is unchanged.
+If the browser does not open automatically, copy the local URL printed in the terminal. Use Ctrl+C in the terminal when you want to close Page Studio.
 
-The ZIP contains static pages with local links, images, CSS and fonts where downloadable. Limits include 32 MB per project request, 800 assets, 12 MB per asset and approximately 150 MB of assets. Protected pages, unlinked routes, subdomains, interaction-only content, video, scripts, forms, logins and backend services are outside this export. Complex CSS and responsive or delayed media may need manual adjustment. Import only trusted sites and project files.
+## Build a multi-page project
 
-Run `.venv/bin/python -m unittest -q` for CLI, local API and archive tests with fixture responses.
+1. Paste the authorised public HTTPS address for your homepage and choose **Add page**. Page Studio imports only that URL; it does not crawl the rest of the site.
+2. Add each other page separately, such as Contact, About and Services. Use the visible page tabs to switch pages. The first imported page is labelled **Home**.
+3. Enter a project name and, optionally, your intended domain under **Site settings & domain**. The domain is used in export metadata; it is not registered or connected automatically.
 
-## Create a new design from a reference
+## Edit the design
 
-Paste an authorised public URL and choose **Create similar**. This samples the rendered page's colours, heading and body type, button styling and layout cues. The local generator combines those settings with your brand, introduction, headline and services. The artwork is an editable placeholder. Layout families can recur. Custom fonts must be installed locally or added to the exported page. Review placeholder content and contact links before publishing.
+- **Edit mode**: select items without activating their links or buttons.
+- **Target**: choose Any, Text, Image or Box to focus selection on that type of item.
+- Click an item to select it. Drag a rectangle around a smaller item to select the smallest box that fits the area. A wider rectangle can select its containing group.
+- **Drag mode**: grab the selected box and move it freely. Turn Drag mode off when you finish.
+- **Preview mode**: use the page normally to test links and buttons.
 
-**Design library** stores style settings under `~/.local/share/page-studio/designs`. Use **Save current style** for a page already open in the editor. Pick a card and choose **Generate new page** for another variation. Save project keeps the whole project, Save HTML saves the current page and Export ZIP includes all pages.
+The Inspector is grouped into Content, Typography, Colours & blending, Size/corners/spacing and Image controls. It supports text and links, font family and size, weight, alignment, line height, letter spacing, text case, text and background colours, opacity, blend mode, visual filters, gradients, shadows, width, height, padding, margin, borders, rounded corners, image replacement, image fit and image position. Quick styles include Soft card, Rounded, Shadow and Clear effects.
 
-Double-click plain text. Enter commits and Escape cancels. For fonts use Typeface and Apply changes. Toggle Drag mode and drop an element onto a sibling in the same container. Select Parent first to move a larger block. Turn Drag mode off to resume typing. Undo and redo work within the active page.
+Use **Add text**, **Add image** or **Add section** to insert new content. Uploaded images can be PNG, JPEG or WebP up to 5 MB. Text edits preserve nested elements. Select a box and use the Inspector or the keyboard shortcuts below.
+
+| Shortcut | Action |
+|---|---|
+| Delete | Delete selected element |
+| Ctrl+C / Ctrl+V | Copy / paste selected element |
+| Ctrl+X | Cut selected element |
+| Ctrl+Z | Undo |
+| Ctrl+Y or Ctrl+Shift+Z | Redo |
+| Escape | Clear selection |
+
+Shortcuts are paused while you type into Inspector fields. Undo history is for the active page and resets when you switch pages.
+
+## Save and export
+
+**Save editable project** downloads a JSON backup of all pages, edits, project name and domain. Use **Resume project** to reopen that file in Page Studio. Keep this backup as your editable working copy.
+
+**Export website** creates a runnable static-site ZIP. It includes the imported pages, local copies of downloadable assets, internal page links, a report, and—when a domain is set—canonical URLs, sitemap.xml, robots.txt and deployment notes. Extract the ZIP. Open website/index.html, or run a local web server from that folder:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then visit http://127.0.0.1:8000.
+
+**Export for AI editors** creates a handoff ZIP containing:
+- website/: the runnable static website and assets;
+- source-pages/: the editable imported HTML source pages;
+- page-studio-project.json: the full Page Studio project backup;
+- AI-EDITOR-BRIEF.md: instructions for an AI coding assistant;
+- DOMAIN-AND-DEPLOYMENT.md: domain and hosting checklist.
+
+You can give this package to an AI coding tool such as ChatGPT, Claude or Lovable when its file-import workflow supports the included files. The brief explains which files are source, how the site runs, and how to preserve the other pages while editing. If a tool cannot accept the whole ZIP, extract it and provide the brief plus the relevant source files.
+
+## Connect a domain
+
+Enter a bare domain such as `example.com` in **Site settings & domain**, then export again. The static website export adds canonical URLs, sitemap.xml, robots.txt and a deployment checklist.
+
+To put the site online, upload the contents of the exported website folder to a static hosting provider, add the domain in that provider's dashboard, and copy the exact DNS records the provider gives you into your domain registrar. Enable HTTPS after DNS verification. DNS records differ by host, so Page Studio deliberately does not guess them. Domain registration, hosting purchase, DNS changes and publishing are not performed by this editor.
+
+## Current limitations
+
+Page Studio exports static HTML. It does not reproduce server-side code, logins, form submission backends, databases, scripts or other hosted services. The importer removes scripts and form actions for safety. Some protected pages, unlinked routes, video, delayed content, complex responsive behaviour and assets blocked by their host may need manual work. Check REPORT.txt for assets left online or failed downloads. Review rights, links, page content and contact details before publishing.
+
+The current limits include 32 MB per project request, 800 downloaded assets, 12 MB per asset and approximately 150 MB total assets.
+
+## Design library
+
+**Create similar** samples the reference page's colour, font and layout cues. **Design library** stores reusable style references under `~/.local/share/page-studio/designs`. Generated content is a starting point; check placeholder copy, links and images before publishing.
+
+## Tests
+
+Run the automated tests with:
+
+```bash
+.venv/bin/python -m unittest -q
+```
