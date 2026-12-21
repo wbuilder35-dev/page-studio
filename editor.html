@@ -1072,8 +1072,11 @@ function enableEditing(doc){
      try{el.setPointerCapture(e.pointerId)}catch{}
      return
    }
-   marquee={x:e.clientX,y:e.clientY,moved:false,box:null}
-   try{doc.body.setPointerCapture(e.pointerId)}catch{}
+   // Do not capture ordinary clicks on BODY: pointer capture retargets
+   // the resulting click to BODY, causing the Inspector to select the whole page.
+   // The marquee tracks movement at document level and captures only after it
+   // has actually become a drag operation.
+   marquee={x:e.clientX,y:e.clientY,moved:false,box:null,pointerId:e.pointerId}
  },true)
  function depth(el){
    let n=0
@@ -1153,6 +1156,9 @@ function enableEditing(doc){
      if(!marquee.moved&&Math.hypot(dx,dy)<5)return
      marquee.moved=true
      e.preventDefault()
+     if(marquee.pointerId!==undefined&&!marquee.captured){
+       try{doc.body.setPointerCapture(marquee.pointerId);marquee.captured=true}catch{}
+     }
      const left=Math.min(marquee.x,e.clientX),top=Math.min(marquee.y,e.clientY)
      const width=Math.abs(dx),height=Math.abs(dy)
      if(!marquee.box){
