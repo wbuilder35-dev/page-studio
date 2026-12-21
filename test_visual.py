@@ -8,6 +8,12 @@ from unittest.mock import patch
 import visual
 
 class TestStudio(unittest.TestCase):
+    def test_editor_quality_tools_are_available(self):
+        source=(visual.ROOT/'editor.html').read_text(encoding='utf-8')
+        for marker in ('id=smartReview','function scanPage()','id=altText',
+                       'id=reviewResults','max-width:760px','data-review-action'):
+            self.assertIn(marker,source)
+
     @patch('visual.fetch',return_value=('<h1>Original</h1><script>bad()</script><img src="/logo.jpg">','https://example.org/'))
     def test_local_session(self, fetch):
         with visual.server() as server:
