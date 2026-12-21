@@ -3,6 +3,8 @@ import threading
 import io
 import json
 import zipfile
+import tempfile
+from pathlib import Path
 import urllib.request as http
 from unittest.mock import patch
 import visual
@@ -13,6 +15,33 @@ class TestStudio(unittest.TestCase):
         for marker in ('id=smartReview','function scanPage()','id=altText',
                        'id=reviewResults','max-width:760px','data-review-action'):
             self.assertIn(marker,source)
+
+    def test_autosave_requires_session_and_restores_project(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'autosave.json'
+            with patch('visual.AUTOSAVE',path):
+                with visual.server() as server:
+                    threading.Thread(target=server.serve_forever,daemon=True).start()
+                    try:
+                        url='http://'+server.host
+                        with self.assertRaises(http.HTTPError) as err:
+                            http.urlopen(url+'/autosave')
+                        self.assertEqual(err.exception.code,403)
+                        headers={'Origin':url,'X-Studio':visual.TOKEN,
+                                 'Content-Type':'application/json'}
+                        project={'format':'page-studio-project','version':2,
+                                 'pages':[{'url':'https://example.org/','source':'<h1>Saved</h1>'}]}
+                        request=http.Request(url+'/autosave',
+                            json.dumps({'project':project}).encode(),headers)
+                        result=json.loads(http.urlopen(request).read())
+                        self.assertTrue(result['saved'])
+                        self.assertEqual(path.stat().st_mode & 0o777,0o600)
+                        get=http.Request(url+'/autosave',headers={'X-Studio':visual.TOKEN})
+                        restored=json.loads(http.urlopen(get).read())
+                        self.assertTrue(restored['exists'])
+                        self.assertEqual(restored['project']['pages'][0]['source'],'<h1>Saved</h1>')
+                    finally:
+                        server.shutdown()
 
     @patch('visual.fetch',return_value=('<h1>Original</h1><script>bad()</script><img src="/logo.jpg">','https://example.org/'))
     def test_local_session(self, fetch):
