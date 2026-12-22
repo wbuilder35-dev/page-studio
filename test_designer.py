@@ -102,27 +102,40 @@ class Designer(unittest.TestCase):
    self.assertIn('Preview mode',page.locator('#status').inner_text())
    self.assertEqual(frame.locator('#jump').get_attribute('href'),'#services',
                     'Imported in-page links must retain their fragment')
+   self.assertIsNotNone(frame.locator('#services').element_handle(),
+                        'The imported section target must exist before navigation')
+   self.assertGreater(
+    frame.locator('body').evaluate('(el)=>el.scrollHeight'),
+    frame.locator('body').evaluate('(el)=>el.clientHeight'),
+    'The preview fixture must have a scrollable document'
+   )
    frame.locator('#jump').click()
    page.wait_for_function("""() => {
     const frame=document.querySelector('iframe')
     const doc=frame?.contentDocument
-    return doc?.location.hash==='#services'
+    const scroller=doc?.scrollingElement||doc?.documentElement
+    return doc?.location.hash==='#services' &&
+           (frame?.contentWindow?.scrollY>0 || scroller?.scrollTop>0)
    }""",timeout=5000)
    preview_state=page.evaluate("""() => {
     const frame=document.querySelector('iframe')
     const doc=frame?.contentDocument
     const link=doc?.querySelector('#jump')
     const target=doc?.querySelector('#services')
+    const scroller=doc?.scrollingElement||doc?.documentElement
     return {
      mode:document.querySelector('#editMode')?.getAttribute('aria-pressed'),
      status:document.querySelector('#status')?.innerText,
      href:link?.getAttribute('href'),
      hash:doc?.location.hash,
      scrollY:frame?.contentWindow?.scrollY,
+     scrollTop:scroller?.scrollTop,
+     scrollHeight:scroller?.scrollHeight,
+     clientHeight:scroller?.clientHeight,
      targetTop:target?.getBoundingClientRect().top
     }
    }""")
-   self.assertGreater(preview_state['scrollY'] or 0,0,
+   self.assertGreater(max(preview_state['scrollY'] or 0,preview_state['scrollTop'] or 0),0,
                       'Preview navigation should scroll to the section. State: '+str(preview_state))
    browser.close()
    srv.shutdown()
