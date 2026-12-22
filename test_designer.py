@@ -97,10 +97,33 @@ class Designer(unittest.TestCase):
    scroll=frame.locator('body').evaluate('(el)=>el.ownerDocument.defaultView.scrollY')
    self.assertEqual(scroll,0,'Ordinary clicks must remain locked after Ctrl-click')
    page.click('#editMode')
-   frame.locator('#jump').click()
-   page.wait_for_function("""() =>
-    document.querySelector('iframe')?.contentWindow?.scrollY>0
-   """)
+   self.assertEqual(page.locator('#editMode').get_attribute('aria-pressed'),'false',
+                    'Preview mode must be active before testing navigation')
+   self.assertIn('Preview mode',page.locator('#status').inner_text())
+   self.assertEqual(frame.locator('#jump').get_attribute('href'),'#services',
+                    'Imported in-page links must retain their fragment')
+   frame.locator('#jump').evaluate('(el)=>el.click()')
+   page.wait_for_function("""() => {
+    const frame=document.querySelector('iframe')
+    const doc=frame?.contentDocument
+    return doc?.location.hash==='#services'
+   }""",timeout=5000)
+   preview_state=page.evaluate("""() => {
+    const frame=document.querySelector('iframe')
+    const doc=frame?.contentDocument
+    const link=doc?.querySelector('#jump')
+    const target=doc?.querySelector('#services')
+    return {
+     mode:document.querySelector('#editMode')?.getAttribute('aria-pressed'),
+     status:document.querySelector('#status')?.innerText,
+     href:link?.getAttribute('href'),
+     hash:doc?.location.hash,
+     scrollY:frame?.contentWindow?.scrollY,
+     targetTop:target?.getBoundingClientRect().top
+    }
+   }""")
+   self.assertGreater(preview_state['scrollY'] or 0,0,
+                      'Preview navigation should scroll to the section. State: '+str(preview_state))
    browser.close()
    srv.shutdown()
 
