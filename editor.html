@@ -375,7 +375,9 @@ function findConsentOverlay(target,doc){
    action.getAttribute?.('title'),action.value
  ].filter(Boolean).join(' ').replace(/\s+/g,' ').trim()
  if(!/(accept|agree|allow|got\s*it|dismiss|close|continue|okay|^ok$)/i.test(actionText))return null
- for(let node=action;node&&node!==doc.body&&node!==doc.documentElement;node=node.parentElement){
+ // Start at the action's parent. The action itself may contain words such as
+ // "Accept cookies", but it is not the overlay that blocks the page.
+ for(let node=action.parentElement;node&&node!==doc.body&&node!==doc.documentElement;node=node.parentElement){
    const style=doc.defaultView.getComputedStyle(node)
    const name=[node.id,typeof node.className==='string'?node.className:'',node.getAttribute('role')||'',
      node.getAttribute('aria-label')||''].join(' ')
