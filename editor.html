@@ -63,6 +63,8 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 #pageTabs .page-tab[aria-current=page]{background:#64ecd4;color:#0a2427;border-color:#64ecd4;font-weight:800;box-shadow:0 0 0 2px #64ecd455}
 #pageTabs .add-page-tab{white-space:nowrap;margin:0;padding:10px 18px;min-height:40px;border:2px dashed #64ecd4;background:#173440;color:#8ff8e4;font-weight:800;border-radius:8px}
 #pageTabs .add-page-tab:hover{background:#24515a;color:white}
+#pagebar .start-over-tab{white-space:nowrap;margin:0;padding:10px 15px;min-height:40px;border:1px solid #a85b5b;background:#3b2228;color:#ffdada;font-weight:750;border-radius:8px}
+#pagebar .start-over-tab:hover{background:#5a3038;color:white}
 #pagebar>small{white-space:nowrap}
 .add-page-dialog{width:min(760px,94vw);padding:24px}
 .add-page-dialog h2{margin:0 0 6px;color:#e5f1fa}
@@ -96,7 +98,7 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 }
 </style>
 <header><strong>◩ Page Studio</strong><input id=url placeholder="Paste your website URL" aria-label="Website URL"><label><input type=checkbox id=render checked> Render JS</label><button id=capture>Import URL</button><button id=similar>Create similar</button><label class=file>Open HTML<input id=open type=file accept=".html,.htm"></label><button id=zip>Export website ↓</button><button id=handoff>Export for AI editors ↓</button></header>
-<div id=pagebar><b>PROJECT PAGES</b><div id=pageTabs role=tablist aria-label="Project pages"></div><small id=pageHint aria-live=polite>Choose a page tab or add a page</small></div>
+<div id=pagebar><b>PROJECT PAGES</b><div id=pageTabs role=tablist aria-label="Project pages"></div><button type=button id=startOver class=start-over-tab title="Replace this project with a new website">Start over ↻</button><small id=pageHint aria-live=polite>Choose a page tab or add a page</small></div>
 <nav><button id=libraryBtn>Design library</button><button id=editMode aria-pressed=true>Edit mode: ON</button><label id=targetWrap>Target <select id=selectMode aria-label="Selection target"><option value=any>Any</option><option value=text>Text</option><option value=image>Image</option><option value=box>Box</option></select></label><button id=mode aria-pressed=false>Drag mode</button><button id=undo>Undo</button><button id=redo>Redo</button><button id=source>HTML</button><button id=save>Save HTML</button><span id=status role=status>Edit mode is ON. Click an element to select it; page actions are paused.</span><select id=size aria-label="Preview width"><option value="100%">Desktop</option><option value="768px">Tablet</option><option value="390px">Mobile</option></select></nav>
 <main><section><iframe title="Page preview" sandbox="allow-same-origin"></iframe></section>
 <aside><b>SITE / PAGES</b>
@@ -189,6 +191,20 @@ hr{border:0;border-top:1px solid #314459;margin:13px 0}#pages{margin-top:9px}
 </section>
 </div>
 <div class=dialog-actions><button type=button id=closeAddPage>Cancel</button></div>
+</dialog>
+<dialog id=startOverDialog class=add-page-dialog aria-labelledby=startOverTitle>
+<h2 id=startOverTitle>Start a new website?</h2>
+<p>This replaces all pages in the current Page Studio project. Your existing website on the internet will not be changed. The current project is kept unless the new URL imports successfully.</p>
+<section class=add-page-choice>
+<label for=startOverUrl>New website URL</label>
+<input id=startOverUrl type=url placeholder="https://example.com" required>
+<label><input type=checkbox id=startOverRender checked> Render JavaScript</label>
+<p>After the new page imports, Page Studio will clear the old page tabs, project name and domain, then open the new website ready to edit.</p>
+</section>
+<div class=dialog-actions>
+<button type=button id=cancelStartOver>Cancel</button>
+<button type=button id=confirmStartOver>Replace project & import URL</button>
+</div>
 </dialog>
 <dialog id=library><button id=dismiss>Close</button><h2>Design library</h2>
 <p>Choose a starting style or save the current page’s colours, type and layout. Designs stay on this computer.</p>
@@ -930,12 +946,59 @@ $('removePage').onclick=()=>{
  say('Removed '+pageLabel(removed,0).replace(/^\\d+ · /,'')+' from this project. The source website is unchanged.')
 }
 function busy(value){
- for(const id of ['similar','libraryBtn','capture','zip','handoff','pages','open','source','save','undo','redo','rename','add','addText','addImage','project','restoreAuto','resume','siteName','siteDomain','confirmImportPage','createBlankPage','addPageUrl','blankPageName'])$(id).disabled=value
+ for(const id of ['similar','libraryBtn','capture','zip','handoff','pages','open','source','save','undo','redo','rename','add','addText','addImage','project','restoreAuto','resume','siteName','siteDomain','confirmImportPage','createBlankPage','addPageUrl','blankPageName','startOver','confirmStartOver','startOverUrl','startOverRender'])$(id).disabled=value
  $('pageTabs').querySelectorAll('button').forEach(button=>button.disabled=value)
  $('removePage').disabled=value||project.length<2
  $('panel').inert=value
  frame.style.pointerEvents=value?'none':''
  if(!value)controls()
+}
+function openStartOverDialog(){
+ $('startOverUrl').value=$('url').value.trim()
+ $('startOverRender').checked=$('render').checked
+ $('startOverDialog').showModal()
+ $('startOverUrl').focus()
+}
+$('startOver').onclick=openStartOverDialog
+$('cancelStartOver').onclick=()=>$('startOverDialog').close()
+$('confirmStartOver').onclick=async()=>{
+ const url=$('startOverUrl').value.trim()
+ if(!url){
+   say('Enter the new website URL first. Your current project has not been changed.')
+   $('startOverUrl').focus()
+   return
+ }
+ // Preserve the latest in-memory edits while the replacement imports.
+ if(project.length&&index>=0)project[active].source=historyList[index]
+ busy(true)
+ say('Importing the new website. Your current project will stay open until the import succeeds…')
+ try{
+   const render=$('startOverRender').checked
+   const response=await request('/page',{url,render,origin:url})
+   const item=await response.json()
+   if(!item||!item.url||!item.source)throw Error('The importer returned an empty page. Your current project is unchanged.')
+   delete item.links
+   item.aliases=[url]
+   clearTimeout(autosaveTimer)
+   skipped=[]
+   $('siteName').value=''
+   $('siteDomain').value=''
+   $('url').value=url
+   $('render').checked=render
+   $('resume').value=''
+   editMode=true
+   moving=false
+   updateEditMode()
+   $('mode').setAttribute('aria-pressed','false')
+   $('mode').textContent='Drag mode'
+   resetProject([item])
+   $('startOverDialog').close()
+   say('Started fresh with '+(new URL(item.url).hostname)+'. The previous project pages have been replaced.')
+ }catch(error){
+   say('Could not start the new website. Your existing project is still intact. '+error.message)
+ }finally{
+   busy(false)
+ }
 }
 function openAddPageDialog(){
  if(!$('addPageDialog').open){
