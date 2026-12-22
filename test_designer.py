@@ -162,7 +162,7 @@ class Designer(unittest.TestCase):
   with tempfile.TemporaryDirectory() as tmp, \
        patch('visual.LIBRARY',Path(tmp)/'styles'), \
        patch('visual.AUTOSAVE',Path(tmp)/'autosave.json'), \
-       patch('visual.page',return_value=fixture), \
+       patch('visual.page',side_effect=fake_page), \
        visual.server() as srv, sync_playwright() as pw:
    threading.Thread(target=srv.serve_forever,daemon=True).start()
    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
