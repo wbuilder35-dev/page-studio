@@ -102,7 +102,7 @@ class Designer(unittest.TestCase):
    self.assertIn('Preview mode',page.locator('#status').inner_text())
    self.assertEqual(frame.locator('#jump').get_attribute('href'),'#services',
                     'Imported in-page links must retain their fragment')
-   frame.locator('#jump').evaluate('(el)=>el.click()')
+   frame.locator('#jump').click()
    page.wait_for_function("""() => {
     const frame=document.querySelector('iframe')
     const doc=frame?.contentDocument
