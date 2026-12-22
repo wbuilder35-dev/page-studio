@@ -104,10 +104,19 @@ class Designer(unittest.TestCase):
                     'Imported in-page links must retain their fragment')
    self.assertIsNotNone(frame.locator('#services').element_handle(),
                         'The imported section target must exist before navigation')
+   scroll_metrics=frame.locator('html').evaluate("""el=>{
+    const doc=el.ownerDocument
+    const scroller=doc.scrollingElement||doc.documentElement
+    return {
+     scrollHeight:scroller.scrollHeight,
+     clientHeight:scroller.clientHeight,
+     bodyHeight:doc.body?.scrollHeight||0
+    }
+   }""")
    self.assertGreater(
-    frame.locator('body').evaluate('(el)=>el.scrollHeight'),
-    frame.locator('body').evaluate('(el)=>el.clientHeight'),
-    'The preview fixture must have a scrollable document'
+    scroll_metrics['scrollHeight'],
+    scroll_metrics['clientHeight'],
+    'The preview fixture must have a scrollable document. Metrics: '+str(scroll_metrics)
    )
    frame.locator('#jump').click()
    page.wait_for_function("""() => {
