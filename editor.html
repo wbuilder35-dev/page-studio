@@ -432,8 +432,26 @@ function installEditModeLock(doc){
        const destination=id?doc.getElementById(id):doc.documentElement
        if(destination){
          e.preventDefault()
-         destination.scrollIntoView({behavior:'auto',block:'start'})
-         try{if(win.location.hash!==href)win.location.hash=href}catch{}
+         // Do not depend on native hash scrolling inside a sandboxed srcdoc.
+         // Compute the target position in this document and move its own
+         // scrolling element explicitly.
+         const scroller=doc.scrollingElement||doc.documentElement
+         const currentY=win.pageYOffset||scroller.scrollTop||doc.body?.scrollTop||0
+         const targetRect=destination.getBoundingClientRect()
+         const targetY=Math.max(0,targetRect.top+currentY)
+         try{
+           if(win.location.hash!==href)win.location.hash=href
+         }catch{}
+         try{win.scrollTo(0,targetY)}catch{}
+         scroller.scrollTop=targetY
+         if(doc.body)doc.body.scrollTop=targetY
+         // A final direct assignment avoids CSS smooth-scroll styles leaving
+         // the page part-way through when the editor is testing/inspecting it.
+         requestAnimationFrame(()=>{
+           const latest=doc.scrollingElement||doc.documentElement
+           latest.scrollTop=targetY
+           if(doc.body)doc.body.scrollTop=targetY
+         })
        }
      }
      return
