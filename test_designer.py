@@ -33,7 +33,7 @@ class Designer(unittest.TestCase):
   with tempfile.TemporaryDirectory() as tmp, \
        patch('visual.LIBRARY',Path(tmp)/'styles'), \
        patch('visual.AUTOSAVE',Path(tmp)/'autosave.json'), \
-       patch('visual.page',return_value=fixture), \
+       patch('visual.page',side_effect=fake_page), \
        visual.server() as srv, sync_playwright() as pw:
    threading.Thread(target=srv.serve_forever,daemon=True).start()
    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
@@ -153,6 +153,12 @@ class Designer(unittest.TestCase):
  def test_add_page_tab_workflow(self):
   fixture={'url':'https://garden.example/contact',
            'source':'<!doctype html><html><head><title>Contact</title></head><body><h1>Contact page</h1></body></html>'}
+  def fake_page(url,render,origin):
+   if url.endswith('/fail'):
+    raise ValueError('Simulated import failure')
+   title='Contact' if url.endswith('/contact') else 'Fresh start'
+   heading='Contact page' if title=='Contact' else 'Fresh website'
+   return {'url':url,'source':'<!doctype html><html><head><title>'+title+'</title></head><body><h1>'+heading+'</h1></body></html>'}
   with tempfile.TemporaryDirectory() as tmp, \
        patch('visual.LIBRARY',Path(tmp)/'styles'), \
        patch('visual.AUTOSAVE',Path(tmp)/'autosave.json'), \
@@ -192,6 +198,35 @@ class Designer(unittest.TestCase):
    page.wait_for_function("""() =>
     document.querySelector('#pageTabs [role="tab"][aria-selected="true"]')?.dataset.pageIndex==='0'
    """)
+
+   # Cancelling Start over must preserve the existing two-page project.
+   page.click('#startOver')
+   self.assertTrue(page.locator('#startOverDialog').is_visible())
+   self.assertIn('replaces all pages',page.locator('#startOverDialog').inner_text())
+   page.click('#cancelStartOver')
+   self.assertEqual(page.locator('#pageTabs [role="tab"]').count(),2)
+
+   # A failed import must also preserve the current project.
+   page.click('#startOver')
+   page.fill('#startOverUrl','https://garden.example/fail')
+   page.click('#confirmStartOver')
+   page.wait_for_function("() => document.querySelector('#status')?.innerText.includes('existing project is still intact')")
+   self.assertEqual(page.locator('#pageTabs [role="tab"]').count(),2)
+   page.click('#cancelStartOver')
+
+   # Successful replacement leaves one new Home page and no old page tabs.
+   page.click('#startOver')
+   page.fill('#startOverUrl','https://garden.example/new-home')
+   page.click('#confirmStartOver')
+   page.wait_for_function("""() =>
+    document.querySelector('#pages')?.options.length===1 &&
+    document.querySelector('iframe')?.contentDocument?.title==='Fresh start'
+   """)
+   self.assertEqual(page.locator('#pageTabs [role="tab"]').count(),1)
+   self.assertEqual(page.locator('#pageTabs [role="tab"]').first.inner_text(),'Home')
+   self.assertEqual(page.locator('#url').input_value(),'https://garden.example/new-home')
+   self.assertEqual(page.locator('#siteDomain').input_value(),'')
+   self.assertFalse(page.locator('#startOverDialog').is_visible())
    browser.close()
    srv.shutdown()
 
