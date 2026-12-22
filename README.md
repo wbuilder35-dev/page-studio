@@ -31,7 +31,8 @@ If the browser does not open automatically, copy the local URL printed in the te
 1. Use the prominent **+ Add page** tab at the end of the page tabs. Choose **Import an existing page** to enter an authorised public HTTPS URL, or **Create a blank page** to start a new editable page without importing a website.
 2. The new page opens automatically and appears as its own tab above the preview. Click the tabs to switch between Home, About, Contact and other pages. The first page in the project is labelled **Home**.
 3. You can also paste a URL into the top URL field and choose **Import URL**. If you click **Import URL** without entering a URL, Page Studio opens the add-page chooser instead of silently doing nothing.
-4. Enter a project name and, optionally, your intended domain under **Site settings & domain**. The domain is used in export metadata; it is not registered or connected automatically.
+4. Use **Start over ↻** at the right of the page tabs whenever you want to replace the current project with a different website. Enter the new URL and choose **Replace project & import URL**. Page Studio imports the new page first and only replaces the current project after a successful import; a failed import leaves your existing pages intact. This resets the project name and domain. It does not change or delete the live website.
+5. Enter a project name and, optionally, your intended domain under **Site settings & domain**. The domain is used in export metadata; it is not registered or connected automatically.
 
 ## Edit the design
 
