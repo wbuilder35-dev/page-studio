@@ -81,7 +81,19 @@ def prepare(data, url):
                 el.set('srcset',choices)
             else:
                 del el.attrib['srcset']
+    # Preserve same-page fragment links. lxml's make_links_absolute()
+    # otherwise turns href="#section" into "https://host/page#section",
+    # which navigates the sandboxed preview away from its own document.
+    fragment_links = [
+        (el, key, el.get(key))
+        for el in doc.iter()
+        for key in ('href', 'src', 'xlink:href')
+        if (el.get(key) or '').startswith('#')
+    ]
     doc.make_links_absolute(base, resolve_base_href=False)
+    for el, key, value in fragment_links:
+        if el.getparent() is not None:
+            el.set(key, value)
     for el in doc.iter():
         for key in ('href','src','xlink:href'):
             if key in el.attrib and not el.get(key).lower().startswith(('https://','data:image/','#')):
