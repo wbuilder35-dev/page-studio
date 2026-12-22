@@ -77,7 +77,10 @@ class Designer(unittest.TestCase):
                     'Ctrl-click should remove the consent overlay from the edit copy. State: '+str(cookie_state))
    self.assertEqual(page.locator('#editMode').get_attribute('aria-pressed'),'true',
                     'Ctrl-click must keep Edit mode active')
-   self.assertIn('does not submit consent',page.locator('#status').inner_text())
+   status_text=page.locator('#status').inner_text()
+   self.assertIn('Removed #cookieBanner',status_text,
+                 'Ctrl-click must remove the containing banner, not only its button. Status: '+status_text)
+   self.assertIn('does not submit consent',status_text)
    page.click('#undo')
    page.wait_for_function("""() =>
     !!document.querySelector('iframe')?.contentDocument?.querySelector('#cookieBanner')
