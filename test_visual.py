@@ -36,6 +36,18 @@ class TestStudio(unittest.TestCase):
         self.assertEqual(len(policies),1)
         self.assertIn("default-src 'none'",policies[0])
 
+    def test_import_preserves_same_page_fragment_links(self):
+        source='''<!doctype html><html><head><title>Anchors</title></head><body>
+        <nav><a id="jump" href="#services">Services</a>
+             <a id="contact" href="/contact">Contact</a></nav>
+        <main><section id="services"><h1>Services</h1></section></main>
+        </body></html>'''
+        doc=prepare(source,'https://garden.example/home')
+        self.assertEqual(doc.xpath('//a[@id="jump"]/@href'),['#services'])
+        self.assertEqual(doc.xpath('//a[@id="contact"]/@href'),
+                         ['https://garden.example/contact'])
+        self.assertEqual(doc.xpath('//section[@id="services"]/h1/text()'),['Services'])
+
     def test_autosave_requires_session_and_restores_project(self):
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)/'autosave.json'
