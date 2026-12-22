@@ -420,21 +420,36 @@ function installEditModeLock(doc){
  // from the editable copy. Imported site scripts are intentionally disabled,
  // so the original consent JavaScript cannot run in this sandbox.
  win.addEventListener('click',e=>{
-   if(!editMode)return
    const raw=e.target?.nodeType===1?e.target:e.target?.parentElement
+   if(!editMode){
+     // Same-page anchors in srcdoc previews can behave inconsistently across
+     // sandboxed browser builds. Scroll locally and preserve the fragment.
+     const link=raw?.closest?.('a[href]')
+     const href=link?.getAttribute('href')||''
+     if(href.startsWith('#')){
+       let id=''
+       try{id=decodeURIComponent(href.slice(1))}catch{id=href.slice(1)}
+       const destination=id?doc.getElementById(id):doc.documentElement
+       if(destination){
+         e.preventDefault()
+         destination.scrollIntoView({behavior:'auto',block:'start'})
+         try{if(win.location.hash!==href)win.location.hash=href}catch{}
+       }
+     }
+     return
+   }
+   if(!raw||!doc.body.contains(raw))return
    if(hasControlOverride(e)){
      e.preventDefault()
      e.stopImmediatePropagation()
-     if(raw&&doc.body.contains(raw)&&dismissConsentOverlay(raw,doc))return
+     if(dismissConsentOverlay(raw,doc))return
      say('Ctrl-click is reserved for dismissing cookie/consent overlays in Edit mode. Switch to Preview for normal website interaction.')
      return
    }
    e.preventDefault()
    e.stopImmediatePropagation()
-   if(raw&&doc.body.contains(raw)){
-     const target=resolveSelectionTarget(raw)
-     if(target)selectElement(target)
-   }
+   const target=resolveSelectionTarget(raw)
+   if(target)selectElement(target)
  },true)
  for(const type of ['auxclick','submit','dragstart']){
    win.addEventListener(type,e=>{
