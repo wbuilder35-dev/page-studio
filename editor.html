@@ -890,7 +890,7 @@ function renderPageTabs(){
    tab.setAttribute('role','tab')
    tab.setAttribute('aria-selected',String(i===active))
    if(i===active)tab.setAttribute('aria-current','page')
-   const label=pageLabel(p,i).replace(/^\\d+ · /,'')
+   const label=pageLabel(p,i).replace(/^\d+ · /,'')
    tab.textContent=i===0?'Home':label
    tab.title=pageLabel(p,i)
    tab.dataset.pageIndex=String(i)
