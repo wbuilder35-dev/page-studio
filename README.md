@@ -39,7 +39,7 @@ If the browser does not open automatically, copy the local URL printed in the te
 - **Target**: choose Any, Text, Image or Box to focus selection on that type of item.
 - Click an item to select it. Drag a rectangle around a smaller item to select the smallest box that fits the area. A wider rectangle can select its containing group.
 - **Drag mode**: drag an element to reposition it. You can target text, images and nested items, even after selecting a parent container.
-- **Preview mode**: use the page normally to test links and buttons.
+- **Preview mode**: use the page normally to test links and buttons. Same-page links such as `#contact` scroll to their section within the preview and update the fragment.
 
 The Inspector is grouped into Content, Typography, Colours & blending, Size/corners/spacing and Image controls. It supports text and links, font family and size, weight, alignment, line height, letter spacing, text case, text and background colours, opacity, blend mode, visual filters, gradients, shadows, width, height, padding, margin, borders, rounded corners, image replacement, image fit, image position and image alternative text. Quick styles include Soft card, Rounded, Shadow and Clear effects. To edit writing, select a heading or paragraph, press **Edit text**, change the Content text box and choose **Apply changes**. Press **Ctrl+Enter** in the text box to apply directly. Double-click on page text is also available as a shortcut.
 
